@@ -19,6 +19,15 @@ disable-model-invocation: true
 ### 1. Pre-flight
 Parse `$ARGUMENTS` for `--major`, `--fe`, `--ready`; treat a remaining branch name as the base (default `main`) and any remaining text as the PR title.
 
+Then run `git fetch origin <base>` and stop with a one-line reason if any of these hold:
+- The current branch is the base branch → ask the user to switch to a feature branch.
+- `git rev-list --count origin/<base>..HEAD` is `0` → there is nothing to open a PR for.
+- `gh pr view --json url` finds a PR for this branch → report its URL instead of creating another.
+
+If `git status --porcelain` shows uncommitted changes, warn that they will not be in the PR and ask whether to continue.
+
+Take the Jira ID from the current branch name (pattern `[A-Z][A-Z0-9]+-\d+`, e.g. `UN-1234-add-auth` → `UN-1234`). If the branch has none, ask for it. If the user has none, write `None` in the Jira section.
+
 ### 2. Prepare Body
 Select template by flags:
 
@@ -29,7 +38,9 @@ Select template by flags:
 | `--fe`         | @references/frontend-minor-template.md   |
 | `--fe --major` | @references/frontend-major-template.md   |
 
-Include **every section, checkbox, and line** of the selected template verbatim — do not summarize. Fill dynamic sections from commit history; tick only items that apply.
+Include **every section, checkbox, and line** of the selected template verbatim — do not summarize. Fill Summary, Breaking Changes and Test Plan from `git log origin/<base>..HEAD` and `git diff origin/<base>...HEAD --stat`, not from the recent-commits list above, which can include commits already on the base or miss older branch commits. Tick only the **Type of Change** boxes that the commits and diff support. Leave every checklist and Impact Assessment box unticked: they confirm reviews, testing and tool use that only people can vouch for.
+
+**Title:** use the title from `$ARGUMENTS` if one was given. Otherwise use `<JIRA-ID> <type>(<scope>): <description>` (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`), e.g. `UN-1234 feat(skills): add new security skill`. If the branch has a single commit, reuse its subject.
 
 `${ATLASSIAN_HOST}` in a template is a placeholder, not literal text: resolve it with
 `printenv ATLASSIAN_HOST` and substitute the value before writing the PR body — including in the
