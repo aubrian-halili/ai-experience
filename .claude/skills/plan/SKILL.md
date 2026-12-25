@@ -15,7 +15,7 @@ disable-model-invocation: true
 
 > **Small-scope gate:** Decide after §1, from the goal plus a quick Grep/Glob. When the change clearly touches ≤3 files with no new integration points, skip §2, §3, and §4.1 and record the approach as Minimal Changes. If scope is unclear, do not apply the gate.
 
-> **Terminal state.** `.planning/STATE.md` is the only deliverable. After §5, end the turn — never invoke or auto-chain into `/jira` or `/feature`.
+> **Terminal state.** `.planning/STATE.md` is the only deliverable; end the turn after §5.
 
 ### 1. Pre-flight
 
@@ -23,7 +23,6 @@ Do steps 1–2 before launching any agent.
 
 1. If `.planning/STATE.md` exists, ask: **resume** or **start over**.
    - **resume** → load its Plan section as the draft and ask what should change, unless `$ARGUMENTS` or the conversation already says. If the change brings in an integration, entity, or service the plan does not cover, run the relevant §2 explorer first. Continue at §4; skip the rest of §1
-   - **start over** → do not back up or overwrite it yet (§5 does)
 2. If `$ARGUMENTS` is empty and the conversation states no goal, ask for one with `AskUserQuestion`.
 3. If `$ARGUMENTS` names a Jira ticket or epic, launch `jira-explorer` with the ticket ID(s) and the goal. Its **Acceptance Criteria** and **Scope Boundaries** are the baseline for DoD and Out of Scope — do not restate them from the argument text.
 4. Draft the Plan section (DoD, Out of Scope, Phase Breakdown) from the Session State Template in `references/templates.md`.
@@ -35,7 +34,7 @@ Launch `code-explorer` with the goal as its topic. In parallel, launch:
 - **`database-explorer`** — when the goal names a table or domain entity, the Jira body mentions "migration", "schema", or "model", or `code-explorer` returns files under `*/migrations/*`, `*/models/*`, or ORM schema paths. Do not mention production in its research question unless the user asked for production data — that wording is what moves it off the test database.
 - **`git-repos-explorer`** — only when the goal needs grounding outside this repo: another org service, a shared library or contract, or prior art in another repo.
 - **`jira-explorer`** — only if §1 did not run it, and research surfaces a ticket or epic or the work plausibly overlaps existing tickets.
-- **`aws-explorer`** — only when the goal depends on a deployed environment: a bug or incident in a running service, a named log group / alarm / Lambda / ECS service, or runtime behavior (error rates, latency, a recent deploy). Name the time or incident window in the question when the goal gives one. Record its findings in STATE.md as summaries only — never log lines or customer identifiers.
+- **`aws-explorer`** — only when the goal depends on a deployed environment: a bug or incident in a running service, a named log group / alarm / Lambda / ECS service, or runtime behavior (error rates, latency, a recent deploy). Name the time or incident window in the question when the goal gives one. Record its findings in STATE.md as summaries only.
 
 Hand every §3 `code-architect` the **Essential Files** from `code-explorer`, plus whatever the others returned: **Essential Tables**, **Essential References**, **Acceptance Criteria** / **Scope Boundaries**, **Essential Resources** / **Log Evidence**.
 

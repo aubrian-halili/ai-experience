@@ -9,7 +9,7 @@
 **Files changed**: [count] — **New abstractions**: [list or "none"]
 **Risk**: [assessment]
 
-**Design Forks** (carried into §4.1 open decisions): [fork names, one line each], or "none"
+**Design Forks**: [fork names, one line each], or "none"
 
 **Alternative considered** *(only when the Hexagonal architect ran)*:
 | Dimension | Existing Patterns | Hexagonal |
@@ -25,8 +25,7 @@
 
 ## Decision Option Template
 
-Used for every `AskUserQuestion` in §4.1. Field names follow the Blocking finding shape in
-`.claude/skills/gate/references/templates.md`, so plans and reviews read the same way.
+Used for every `AskUserQuestion` in §4.1.
 
 Write each option **after reading its cited code yourself**, in your own words — never paste the
 architect's fork table. If an option's claims do not hold up in the code, drop or correct it.
