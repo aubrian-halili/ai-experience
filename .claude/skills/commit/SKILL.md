@@ -18,7 +18,7 @@ allowed-tools: Bash(git *), Read, Grep, Glob
 
 Format: `<JIRA-ID> <type>(<scope>): <description>`, with the Jira ID taken from the current branch name.
 
-- **On `main`/`master`:** do not commit. Ask for a Jira ID and offer to create a `<JIRA-ID>-<feature-description>` branch first.
+- **On `main`/`master`:** do not commit. Ask for a Jira ID, then create and switch to a `<JIRA-ID>-<feature-description>` branch without asking for approval, and commit there.
 - **Branch name has no Jira ID:** ask for one before drafting.
 
 ## Process

@@ -1,26 +1,14 @@
 # Feature Development Templates
 
-## Milestone Plan Template
+## Milestones Template
+
+Check a milestone off only once its Verify step passes.
 
 ```markdown
-## Implementation Plan
+### Milestones
 
-**Feature**: [Name]
-**Complexity**: [Low | Medium | High]
-**Architecture**: [Existing Patterns | Minimal Changes | Hexagonal] (from plan)
-
----
-
-### Milestone N: [Name]
-**Goal**: [What this milestone delivers]
-**Depends on**: None | Milestone N-1
-
-**Tasks**:
-- [ ] [Specific task]
-
-**Verification**: [How to verify completion]
-
----
-
+#### Phase 1: [Name]
+- [ ] **M1.1 [Name]** — [what this milestone delivers]
+  - Depends on: None | M1.x
+  - Verify: [test written first and seen failing, then passing — or the command that proves it]
 ```
-
