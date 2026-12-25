@@ -35,7 +35,7 @@ The whole plan is always filed as **one ticket** — never one per phase.
 Draft a single ticket covering every phase:
 - **Summary**: reflects the overall plan goal
 - **Type**: Task (default); Story if user-facing value
-- **Acceptance criteria**: every observable truth across all phases, in phase order
+- **Acceptance criteria**: every observable truth across all phases, each listed once, in the order of the first phase that lists it
 - **Dependencies**: external blockers from the plan, or "None" (phase-to-phase dependencies stay inside the ticket)
 
 Show the draft (Summary, Type, acceptance-criteria count) and continue straight to §2 without waiting for confirmation.
@@ -64,6 +64,8 @@ Show the draft (Summary, Type, acceptance-criteria count) and continue straight 
    ## Suggested Priority
    <Critical|High|Medium|Low> — <brief justification>
    ```
+   Default to `Medium`; go higher only when the plan's goal or blockers state urgency, and cite that as the justification.
+
    **Stay inside the supported constructs** — headings, `- ` bullets, paragraphs, `` `inline code` ``, and `[label](url)` links. No `**bold**`, `*italic*`, `~~strike~~`, `__underline__`, or raw HTML; wrap file paths, commands, and globs in backticks so `*` characters inside them are treated as literal.
 
 3. **Build the work item payload** — `acli` stores plain text verbatim (raw markdown renders as literal `##` and `-`), so convert the description to ADF:
@@ -73,6 +75,7 @@ Show the draft (Summary, Type, acceptance-criteria count) and continue straight 
      [--label <l>] [--parent <ID>] \
      > .planning/tickets/ticket.json
    ```
+   - **`--parent`**: pass only when the plan's `**Source**:` line names an epic ID; otherwise omit it. **`--label`**: only when the user supplies one. Never take either from duplicate-search results.
    - **`--parent`** maps to acli's `parentIssueId`, which its schema documents as sub-task only. Passing an epic as the parent of a Story or Task is untested — if creation fails on it, retry without `--parent`, then add a `Relates` link to the epic in §3 and tell the user the epic **parent** field still needs setting in Jira (a link is not epic parentage).
 
    On non-zero exit (reason on stderr), apply `.claude/rules/tool-reliability.md` — the proceed option here is creating with a plain-text `--description`, stating that the ticket body will not render.
@@ -105,3 +108,7 @@ Output the manifest and store it in `.planning/STATE.md` under the existing `###
 | Ticket ID | Summary | Branch Name | Status | PR |
 |-----------|---------|-------------|--------|----|
 | UN-1234 | ... | UN-1234-short-description | Open | — |
+
+- **Branch Name**: `<ID>-<3–5 word kebab-case summary>` (per `.claude/rules/git-conventions.md`).
+- **Status**: `Open` for a newly created ticket; for **Use existing**, the status `jira-explorer` reported.
+- If `STATE.md` has no `### Tickets` heading, append one at the end of the file.
