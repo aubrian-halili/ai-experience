@@ -25,11 +25,12 @@ Extract the Jira ticket ID(s) from the Tickets section of `.planning/STATE.md`. 
 - If no ticket ID is found → stop and instruct the user to run `/jira` to record one, then re-run.
 
 **Gate 3 — Branch check:**
-If on `main` or `master`, offer to create a feature branch per git conventions using the ticket ID from STATE.md.
+If on `main` or `master`, offer to create the branch listed for that ticket in the **Branch Name** column of the Tickets table (if that column is missing, use `<TICKET_ID>-<kebab-summary>` per git conventions).
 
 **Fetch requirements:**
 - Fetch ticket details: `acli jira workitem view <TICKET_ID>` — read scope, requirements, and acceptance criteria.
 - Cross-reference the plan's Definition of Done and phases with the ticket's acceptance criteria. If scope diverges, pause for user resolution.
+- If `acli` fails, apply `.claude/rules/tool-reliability.md`. Here the "proceed anyway" option means implementing against the plan's Definition of Done only. The hand-off must then say that the ticket's acceptance criteria were not cross-checked.
 
 ### 2. Design
 
@@ -38,13 +39,15 @@ If on `main` or `master`, offer to create a feature branch per git conventions u
 
 ### 3. Implement
 
-- Record the milestones in `.planning/STATE.md` — under the phase they belong to, as a checklist with each milestone's dependency noted. Update the State Progress table as each phase moves through `In Progress` → `Complete`. STATE.md is the tracker; do not rely on a task-tracking tool, which may not exist in the session.
+- Record the milestones in `.planning/STATE.md` under a `### Milestones` heading in the **State** section (the Plan section is immutable), grouped by phase, in the format from `@references/templates.md`. Update the State Progress table as each phase moves through `In Progress` → `Complete`. STATE.md is the tracker; do not rely on a task-tracking tool, which may not exist in the session.
 
 **Default scope — all phases.** Implement *every* phase of the plan before moving on to §4, without pausing for approval between phases. Only narrow this when the user asks — e.g. "just phase 1", "stop after the API slice", or a resumed run that explicitly targets one phase.
 
 For each milestone:
-- **Independent milestones** — dispatch an `implementation-worker` agent with explicit file scope, goal, and acceptance criteria.
+- **Independent milestones** — dispatch an `implementation-worker` agent with the fields its task contract expects: Goal, Files to modify, Files to create, Acceptance criteria, Context.
   - Worker brief must specify: remove orphaned imports/vars caused by the change, but leave pre-existing dead code alone; and apply the comment discipline below.
+  - The worker's worktree starts from the last commit and cannot see uncommitted work from earlier milestones. Dispatch one only for a milestone that touches no file changed earlier in this run; implement the others inline.
+  - The worker does not commit. When it returns, copy its changes onto the feature branch: `git -C <worktree> add -A && git -C <worktree> diff --cached --binary | git apply`. If the patch does not apply, or the worker reports any criterion as FAIL, finish the milestone inline before checking it off.
 - **Sequential milestones** — implement inline, in order.
 
 **Comment discipline.** Do not narrate the change (`// added for UN-1234`, `// new logic`) or label self-evident structure (`// imports`, `// constructor`, banner separators). Remove redundant or now-stale comments only on lines the milestone already changes — leave unrelated pre-existing comments alone, same as pre-existing dead code.
