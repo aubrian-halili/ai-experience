@@ -67,7 +67,7 @@ files or one new abstraction; **L** = >10 files, a migration, or a new integrati
 
 ---
 
-## Plan *(immutable once approved)*
+## Plan *(immutable once persisted)*
 
 ### Definition of Done
 
