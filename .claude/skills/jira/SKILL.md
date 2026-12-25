@@ -21,7 +21,7 @@ Default project: `UN`. Override via `$ARGUMENTS` (e.g., `/jira PROJ`).
    - If the file does not exist or contains no `#### Phase` headings → **stop** and redirect:
      > "No approved plan found. Run `/plan` first to create an implementation plan, then come back to `/jira` to file it as a ticket."
    - If `### Tickets` already lists a ticket ID, the plan was filed before. Show it and stop.
-2. **Check acli availability**: run `acli --version`. If unavailable, tell the user and switch to **manual mode**: do §1, write the §2 description file and output it with the §1 draft for manual entry. Skip the duplicate check, payload build, creation, and §3. In §4, ask the user for the ID they created; if they don't have it yet, leave `### Tickets` unchanged rather than writing a placeholder ID.
+2. **Check acli availability**: run `acli --version`. If it fails, apply `.claude/rules/tool-reliability.md` — the proceed option here is **manual mode**: do §1, write the §2 description file and output it with the §1 draft for manual entry. Skip the duplicate check, payload build, creation, and §3. In §4, ask the user for the ID they created; if they don't have it yet, leave `### Tickets` unchanged rather than writing a placeholder ID.
 
 ---
 
@@ -29,7 +29,7 @@ Default project: `UN`. Override via `$ARGUMENTS` (e.g., `/jira PROJ`).
 
 Do not ask for approval at any step: draft, check, create and record the ticket in one pass, then report the result. The run pauses only for:
 - **A possible duplicate** (§2.1).
-- **A tool failure**, per `.claude/rules/tool-reliability.md` — except where a step defines its own recovery, which runs without pausing and is reported at the end: acli missing → manual mode (Pre-flight), create rejected on `--parent` → retry without it (§2.3), link failure → keep the ticket (§3).
+- **A tool failure**, per `.claude/rules/tool-reliability.md` — except where a step defines its own recovery, which runs without pausing and is reported at the end: create rejected on `--parent` → retry without it (§2.3), link failure → keep the ticket (§3).
 
 The only other question is manual mode's request for the created ticket ID (§4).
 
