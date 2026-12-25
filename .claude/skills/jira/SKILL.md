@@ -20,6 +20,7 @@ Default project: `UN`. Override via `$ARGUMENTS` (e.g., `/jira PROJ`).
 1. **Check for plan**: Read `.planning/STATE.md` and extract each phase's goal, observable truths, and dependencies.
    - If the file does not exist or contains no `#### Phase` headings → **stop** and redirect:
      > "No approved plan found. Run `/plan` first to create an implementation plan, then come back to `/jira` to decompose it into tickets."
+   - If `### Tickets` already lists ticket IDs, the plan was filed before. Show them and ask whether to stop or file only the phases that have no ticket.
 2. **Check acli availability**: run `acli --version`. If unavailable, tell the user and switch to **manual mode**: do §1–2, write the §3 description files and output them with the §2 table for manual entry. Skip the duplicate check, payload build, creation, and §4. In §5, ask the user for the IDs they created; if they don't have them yet, leave `### Tickets` unchanged rather than writing placeholder IDs.
 
 ---
@@ -77,6 +78,7 @@ Show as table — columns: #, Summary, Type, Depends On — then ask the user to
 
 4. **Create via acli** — one ticket at a time by default:
    - Run `acli jira workitem create --from-json .planning/tickets/<n>.json` with no other flags — in particular **not `--priority`**, which is not a valid flag (priority stays as the "Suggested Priority" section in the description).
+   - Record the key each create returns. If a create fails, stop the loop and apply `.claude/rules/tool-reliability.md`, naming the tickets already created and their keys. A retry starts again at the failed ticket; never re-run `create` for a ticket that already has a key. If the user stops there, still run §4 and §5 for the tickets that exist, so they are not left unlinked and missing from the plan.
 
    **Bulk path (4+ tickets, same project).** Offer `create-bulk` to collapse the loop into one call. List this run's payload files explicitly — a glob also matches `links.json`, `bulk.json`, and leftovers from earlier runs:
    ```bash
@@ -86,6 +88,8 @@ Show as table — columns: #, Summary, Type, Depends On — then ask the user to
    acli jira workitem create-bulk --from-json .planning/tickets/bulk.json --yes
    ```
    `build-bulk.py` refuses any ticket carrying a custom field (`--field`) or a `reporter`, since `create-bulk` would silently drop them; follow the remedy its error names.
+
+   Match each returned key to its ticket by summary. If the output doesn't make every match unambiguous, run `acli jira workitem view` on each new key before §4. A wrong match links the wrong tickets.
 
    **Verify the render once per project.** ADF handling on the bulk path is unconfirmed. After the first bulk run against a project, run `acli jira workitem view <NEW-KEY> --fields description --json`: if the description is a plain string instead of an ADF doc, the bodies rendered as literal `##` and `-`. Repair each with `build-workitem.py --adf-only` piped to `acli jira workitem edit --key <KEY> --description-file <file> --yes`, and use the per-ticket path for the rest of the run.
 
