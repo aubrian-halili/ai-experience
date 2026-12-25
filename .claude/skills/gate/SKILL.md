@@ -39,7 +39,8 @@ compaction), treat it as a first run. Run the **Pre-regate sweep** below before 
 - Refuse if the working tree is dirty (see **Working tree** above) — stop and report. On a re-run,
   uncommitted changes that are this session's fixes for the previous verdict are expected; keep them.
 - `gh pr view <number> --json state,isDraft,author,labels,baseRefName,headRefName,title,body`
-- **Stop conditions** (report and stop): `state` is not `OPEN`; draft PR; bot author (e.g. `dependabot`, `renovate`).
+- **Stop conditions** (report and stop): `state` is not `OPEN`; bot author (e.g. `dependabot`, `renovate`).
+  Draft PRs are gated normally — `/pr` opens every PR as a draft by default.
 
 ### 2. Fetch PR locally
 
@@ -103,6 +104,9 @@ Each recommendation gets one sentence of reasoning that refers to the **impact**
 reviewer's wording. **Never offer "apply all"**, and never bundle triage items into the blocker fixes.
 
 ## Fixing blockers (this session included)
+
+The gate ends at the verdict: do not start fixing on your own — fix blockers only when the user asks,
+and then follow these rules.
 
 - Fix the defect at the **smallest scope** that removes it. Do not add a mechanism (transaction,
   error path, cache, outcome, helper) to fix a doc or a test.
