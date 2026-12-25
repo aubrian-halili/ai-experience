@@ -3,9 +3,9 @@ name: gate
 description: >-
   End-to-end merge-readiness gate for a PR or a planned feature: checks out the PR, derives
   requirements, runs completeness verification and code review in parallel, and emits one
-  READY/BLOCKED verdict. Use when the user asks to "review this PR", "is this ready to merge",
-  "check this PR / feature", "gate this", "re-gate" or "run the gate again" after fixes, or wants
-  a feature gated before handoff.
+  READY/BLOCKED verdict (reports only — fixes blockers only when asked). Use when the user asks
+  to "review this PR", "is this ready to merge", "check this PR / feature", "gate this", "re-gate"
+  or "run the gate again" after fixes, or wants a feature gated before handoff.
   Not for: standalone completeness check (use /verify); standalone quality review of local code (use /review);
   addressing PR review feedback (use /receiving-review).
 argument-hint: "[PR number/URL, or nothing to gate the current feature]"
@@ -30,7 +30,8 @@ When invoked at user level, resolve `references/...` against `~/.claude/skills/g
 
 **Re-run** = this conversation already holds a gate verdict for the same PR or feature; otherwise
 it is a first run. If that verdict's **Gated at** SHA is no longer in the conversation (e.g. after
-compaction), treat it as a first run. Run the **Pre-regate sweep** below before every re-run.
+compaction), treat it as a first run. Before every re-run, run the **Pre-regate sweep** below and
+do not re-gate until it is clean.
 
 ## PR mode
 
@@ -53,24 +54,23 @@ compaction), treat it as a first run. Run the **Pre-regate sweep** below before 
 - Extract the requirements from the PR `title` + `body`. They are sufficient only if they state what
   the change should *do*: observable behavior, scope, or linked acceptance criteria. A bare title,
   "WIP", or an unfilled template is **not** sufficient.
-- If insufficient → ask via `AskUserQuestion` before proceeding. Never infer scope from the diff alone.
+- If insufficient → ask via `AskUserQuestion` before proceeding; never infer scope from the diff.
 
 ### 4. Gate (parallel)
 
-Dispatch everything from **this (main) loop** in **one message** (see the nesting rule in
+Dispatch from **this (main) loop**, all in **one message** (see the nesting rule in
 `references/passes.md`). On a re-run, dispatch only what **Re-runs** in `references/passes.md` selects.
 
-- **Completeness** — one `general-purpose` `Agent` call following `references/completeness.md`. Pass it the derived requirements **and the diff range from §2** (it otherwise defaults to `origin/main..HEAD`).
-- **Review — Stage 1** — every Stage 1 pass from `references/passes.md`, as individual `Agent` calls in this same message.
+- **Completeness** — one `general-purpose` `Agent` call following `references/completeness.md`, given the derived requirements **and the diff range from §2**.
+- **Review — Stage 1** — every Stage 1 pass from `references/passes.md`, one `Agent` call each.
 
 Then **Review — Stage 2** per `references/passes.md` (depends on `code-explorer`).
 
 ### 5. Provenance and verdict (hard step)
 
 Run **Provenance and citations** from `references/passes.md` on **every** finding before it enters
-the verdict. Write each finding that stays Blocking in the **Blocking finding** shape from
-`references/templates.md`, then combine completeness + the surviving review findings into one
-verdict using that file.
+the verdict, then combine completeness + the surviving review findings into one verdict using
+`references/templates.md`.
 
 ## Feature mode
 
@@ -78,10 +78,8 @@ No checkout (already on the feature branch). Dispatch using the **same topology 
 
 ## Combined verdict
 
-- **READY** — completeness is **PASS** *and* review has no Blocking findings (see Severity in
-  `references/templates.md`). Non-blocking and Optional findings **never** block and **never**
-  require another gate run.
-- **BLOCKED** — anything else.
+**READY** only when completeness is **PASS** *and* review has no Blocking findings; otherwise
+**BLOCKED** (rule and severity in `references/templates.md`).
 
 A pass that errors, times out, or returns no report has **failed**, not come back clean: name it under
 **Passes skipped / failed**, and the verdict is BLOCKED until it is re-run or the user explicitly
@@ -126,7 +124,7 @@ For every identifier, log message, alarm level, outcome or status name, and beha
 - run compile, lint on the changed files, and the relevant tests.
 
 Report the sweep in one line (e.g. `Sweep: 4 terms grepped, 1 stale comment fixed, tsc + eslint +
-12 tests green`). **Do not re-gate until it is clean.**
+12 tests green`).
 
 ## Convergence guard
 

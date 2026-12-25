@@ -28,8 +28,7 @@ suggestions (e.g. `src/auth/ --refactor`).
 
 ## What every pass returns
 
-Include this block verbatim in the brief to **every** Stage-1 and Stage-2 agent. It changes what a
-pass returns, not what it looks for.
+Include this block verbatim in the brief to **every** Stage-1 and Stage-2 agent.
 
 > For every finding, return `file:line`, the suggested fix, and:
 >
@@ -58,9 +57,8 @@ pass returns, not what it looks for.
 > bug, or a broken written repo rule. Do not raise severity because a fix is easy, and do not lower
 > it because a fix is hard.
 
-The dispatcher drops any returned finding missing an Impact before it reaches the verdict. For every finding
-that stays Blocking, the dispatcher reads the cited code, traces the failure path itself, and writes
-the **Blocking finding** shape in `templates.md` — filling any detail the pass left out.
+The dispatcher drops any returned finding missing an Impact before it reaches the verdict, and writes
+every finding that stays Blocking per **Blocking finding** in `templates.md`.
 
 ## Stage 1 — concurrent (one message, parallel `Agent` calls)
 
