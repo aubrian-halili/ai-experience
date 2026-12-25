@@ -3,7 +3,7 @@ name: feature
 description: >-
   Implement an approved plan (e.g., "implement the plan", "build the feature", "start working on it")
   through test-driven milestones, then gate completion with /gate (READY) before handing off to the user for /commit and /pr.
-  Requires an approved plan in .planning/STATE.md containing a Jira ticket ID; offers to branch off main if needed.
+  Requires an approved plan in .planning/STATE.md containing a Jira ticket ID; branches off main automatically if needed.
   Not for: planning (use /plan); not for: creating tickets (use /jira).
 allowed-tools: Read, Grep, Glob, Write, Edit, Agent, Skill, Bash(npm *, npx *, node *, git *, make *, acli *)
 disable-model-invocation: true
@@ -25,7 +25,7 @@ Extract the Jira ticket ID(s) from the Tickets section of `.planning/STATE.md`. 
 - If no ticket ID is found → stop and instruct the user to run `/jira` to record one, then re-run.
 
 **Gate 3 — Branch check:**
-If on `main` or `master`, offer to create the branch listed for that ticket in the **Branch Name** column of the Tickets table (if that column is missing, use `<TICKET_ID>-<kebab-summary>` per git conventions).
+If on `main` or `master`, create and switch to the branch listed for that ticket in the **Branch Name** column of the Tickets table (if that column is missing, use `<TICKET_ID>-<kebab-summary>` per git conventions). Do not ask for approval; report the branch name.
 
 **Fetch requirements:**
 - Fetch ticket details: `acli jira workitem view <TICKET_ID>` — read scope, requirements, and acceptance criteria.
