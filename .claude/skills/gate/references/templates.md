@@ -4,8 +4,8 @@ Single source for severity vocabulary, the review output block, and the combined
 
 ## Severity
 
-**Blocking** · **Non-blocking** · **Optional** — every finding cites `file:line` and uses the
-Finding shape below. Severity follows from **impact × likelihood**, not from the agent's label:
+**Blocking** · **Non-blocking** · **Optional** — every finding cites `file:line`. Severity follows
+from **impact × likelihood**:
 
 - **Blocking** — a likely, concrete harm, a correctness bug, or a broken written repo rule.
 - **Non-blocking** — a concrete harm that is unlikely, or minor when it occurs.
@@ -31,8 +31,9 @@ Every Non-blocking and Optional entry below uses this shape. A Blocking entry us
 
 A Blocking entry in the review output or the gate verdict must let the reader understand the defect
 and apply the fix without re-reading the diff or the pass's report. The dispatcher writes it **after
-reading the cited code itself**, in its own words — never paste the pass's wording. If the failure path does not hold
-up when traced in the code, the finding is not Blocking.
+reading the cited code and tracing the failure path itself**, in its own words — never paste the
+pass's wording — filling any detail the pass left out. If the failure path does not hold up when
+traced in the code, the finding is not Blocking.
 
 ~~~markdown
 1. **[Title]** — `file:line` — [one plain sentence: what goes wrong, and for whom]
