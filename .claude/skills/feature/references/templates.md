@@ -2,7 +2,7 @@
 
 ## Milestones Template
 
-Append under `## State` in `.planning/STATE.md`. Check a milestone off only once its Verify step passes.
+Check a milestone off only once its Verify step passes.
 
 ```markdown
 ### Milestones
