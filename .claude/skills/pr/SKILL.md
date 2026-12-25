@@ -43,19 +43,15 @@ Include **every section, checkbox, and line** of the selected template verbatim 
 **Title:** use the title from `$ARGUMENTS` if one was given. Otherwise use `<JIRA-ID> <type>(<scope>): <description>` (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`), e.g. `UN-1234 feat(skills): add new security skill`. If the branch has a single commit, reuse its subject.
 
 `${ATLASSIAN_HOST}` in a template is a placeholder, not literal text: resolve it with
-`printenv ATLASSIAN_HOST` and substitute the value before writing the PR body — including in the
-preview shown at Step 3, so the user never approves a body containing the literal placeholder. If it
-prints nothing, ask for the Atlassian tenant rather than guessing a hostname.
+`printenv ATLASSIAN_HOST` and substitute the value before writing the PR body, so the PR is never
+created with the literal placeholder. If it prints nothing, ask for the Atlassian tenant rather than
+guessing a hostname.
 
-### 3. Preview Content
-
-Show the generated PR title and full body to the user and wait for explicit approval before pushing.
-
-### 4. Push & Create PR
-Push branch and create PR as **draft** unless `--ready` is passed.
+### 3. Push & Create PR
+Do not ask for approval of the title or body: push the branch and create the PR as soon as they are drafted, as **draft** unless `--ready` is passed. Then report the PR URL, title, and full body.
 
 **Jira (optional):** If a Jira ID is detected and `acli` is available, offer to run `acli jira workitem transition --key <ISSUE_KEY> --status "In Review"`.
 
-### 5. Record completion
+### 4. Record completion
 
 If `.planning/STATE.md` exists and the Jira ID from the current branch matches an entry in it, update that row of the Tickets table: set Status to `Complete <ISO timestamp>` and PR to the URL just created. If no STATE.md or no matching entry, skip silently.
