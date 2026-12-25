@@ -1,10 +1,11 @@
 ---
 name: jira
 description: >-
-  User asks to "create Jira tickets", "decompose into tickets", "file tickets from plan",
-  "break plan into Jira", or mentions "Jira" in context of creating tickets from a plan.
-  Requires an approved plan in .planning/STATE.md (redirects to /plan if missing). Files the whole plan as a single ticket.
-  Defaults to project UN (overridable); creates the ticket without asking for approval unless a possible duplicate is found; uses acli when available, otherwise emits copy-ready content.
+  User asks to "create a Jira ticket for this plan", "file this plan as a ticket", "create Jira tickets",
+  "decompose into tickets", "file tickets from plan", "break plan into Jira", or mentions "Jira" in context
+  of creating tickets from a plan. Requires an approved plan in .planning/STATE.md (redirects to /plan if missing).
+  Files the whole plan as a single ticket in project UN (overridable), without asking for approval unless a
+  possible duplicate is found or a tool fails.
   Not for: mentioning a Jira ticket ID as context for other work (use /plan or /feature); not for: transitioning or editing existing tickets.
 argument-hint: "[PROJECT]"
 allowed-tools: Read, Write(.planning/STATE.md), Write(.planning/tickets/*.md), Write(.planning/tickets/*.json), Edit(.planning/STATE.md), Agent, Bash(acli jira workitem search *, acli jira workitem view *, acli jira workitem create *, acli jira workitem edit *, acli jira workitem link *, acli --version, python3 .claude/skills/jira/scripts/build-workitem.py *)
@@ -26,26 +27,27 @@ Default project: `UN`. Override via `$ARGUMENTS` (e.g., `/jira PROJ`).
 
 ## Process
 
-Do not ask for approval at any step: draft, check, create and record the ticket in one pass, then report the result. Only a possible duplicate (§2.1) or a tool failure (`.claude/rules/tool-reliability.md`) pauses the run.
+Do not ask for approval at any step: draft, check, create and record the ticket in one pass, then report the result. The run pauses only for:
+- **A possible duplicate** (§2.1).
+- **A tool failure**, per `.claude/rules/tool-reliability.md` — except where a step defines its own recovery, which runs without pausing and is reported at the end: acli missing → manual mode (Pre-flight), create rejected on `--parent` → retry without it (§2.3), link failure → keep the ticket (§3).
 
-The whole plan is always filed as **one ticket** — never one per phase.
+The only other question is manual mode's request for the created ticket ID (§4).
 
 ### 1. Draft
 
-Draft a single ticket covering every phase:
+File the whole plan as **one ticket** covering every phase — never one per phase:
 - **Summary**: reflects the overall plan goal
 - **Type**: Task (default); Story if user-facing value
 - **Acceptance criteria**: every observable truth across all phases, each listed once, in the order of the first phase that lists it
 - **Dependencies**: external blockers from the plan, or "None" (phase-to-phase dependencies stay inside the ticket)
 
-Show the draft (Summary, Type, acceptance-criteria count) and continue straight to §2 without waiting for confirmation.
+Show the draft (Summary, Type, acceptance-criteria count), then continue to §2.
 
 ### 2. Create Ticket
 
 1. **Check for duplicates** — launch one `jira-explorer` agent with the project key and the drafted summary as its research question, asking for a duplicate sweep.
-   - **No `possible duplicate` match** → continue to step 2 without asking.
    - **Any `possible duplicate` match** → **stop** before writing or creating anything. Show each match (key, summary, status) and the terms swept, then ask the user how to proceed:
-     - **Use existing** — skip creation and skip §3, and record the chosen existing key and its summary in §4.
+     - **Use existing** — skip creation and §3, and record the chosen existing key and its summary in §4.
      - **Create anyway** — continue to step 2.
      - **Cancel** — stop the run; leave `### Tickets` unchanged.
    - On a `### Tool Failure`, apply `.claude/rules/tool-reliability.md`; "proceed" means create anyway, stating that duplicate detection did not run.
@@ -68,7 +70,7 @@ Show the draft (Summary, Type, acceptance-criteria count) and continue straight 
 
    **Stay inside the supported constructs** — headings, `- ` bullets, paragraphs, `` `inline code` ``, and `[label](url)` links. No `**bold**`, `*italic*`, `~~strike~~`, `__underline__`, or raw HTML; wrap file paths, commands, and globs in backticks so `*` characters inside them are treated as literal.
 
-3. **Build the work item payload** — `acli` stores plain text verbatim (raw markdown renders as literal `##` and `-`), so convert the description to ADF:
+3. **Build the work item payload** as ADF (acli stores plain text verbatim, so raw markdown would render as literal `##` and `-`):
    ```bash
    python3 .claude/skills/jira/scripts/build-workitem.py .planning/tickets/ticket.md \
      --project <KEY> --type <TYPE> --summary "<SUMMARY>" \
@@ -80,9 +82,7 @@ Show the draft (Summary, Type, acceptance-criteria count) and continue straight 
 
    On non-zero exit (reason on stderr), apply `.claude/rules/tool-reliability.md` — the proceed option here is creating with a plain-text `--description`, stating that the ticket body will not render.
 
-4. **Create via acli**:
-   - Run `acli jira workitem create --from-json .planning/tickets/ticket.json` with no other flags — in particular **not `--priority`**, which is not a valid flag (priority stays as the "Suggested Priority" section in the description).
-   - Record the key it returns. If the create fails, apply `.claude/rules/tool-reliability.md`. Never re-run `create` once a key has been returned.
+4. **Create via acli**: run `acli jira workitem create --from-json .planning/tickets/ticket.json` with no other flags — in particular **not `--priority`**, which is not a valid flag (priority stays as the "Suggested Priority" section in the description). Record the returned key; never re-run `create` once a key has been returned.
 
 ### 3. Link to Epic (only for the `--parent` fallback)
 
@@ -99,7 +99,7 @@ acli jira workitem link create --from-json .planning/tickets/links.json --yes
 ```
 
 - If the type is rejected, list valid ones with `acli jira workitem link type`.
-- On failure leave the ticket in place — the user can add the link in Jira without redoing creation.
+- On failure, do not pause: keep the ticket, finish §4, and tell the user to add the link in Jira.
 
 ### 4. Present Manifest
 
@@ -109,6 +109,6 @@ Output the manifest and store it in `.planning/STATE.md` under the existing `###
 |-----------|---------|-------------|--------|----|
 | UN-1234 | ... | UN-1234-short-description | Open | — |
 
-- **Branch Name**: `<ID>-<3–5 word kebab-case summary>` (per `.claude/rules/git-conventions.md`).
+- **Branch Name**: `<ID>-<3–5 word kebab-case summary>`.
 - **Status**: `Open` for a newly created ticket; for **Use existing**, the status `jira-explorer` reported.
 - If `STATE.md` has no `### Tickets` heading, append one at the end of the file.
