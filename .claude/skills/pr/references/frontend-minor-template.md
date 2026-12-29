@@ -22,6 +22,8 @@
 - [ ] Dev tooling / config
 - [ ] Dependency update (non-breaking)
 
+---
+
 - [ ] New feature
 - [ ] Feature enhancement
 - [ ] Bugfix
@@ -35,9 +37,13 @@
   - [ ] for partly building this feature
   - [ ] for documentation / testing this feature
 
+---
+
 - [ ] No impact on runtime logic or API behavior
 - [ ] No environment changes required
 - [ ] Linked to relevant internal task/ticket (if applicable)
+
+---
 
 - [ ] Change verified in **test environment**
 - [ ] Tested by the **product manager** as of defined high-level tests in Discovery document
@@ -51,7 +57,11 @@
 ## Checklist for reviewers
 - [ ] Change verified in **test environment**
 
+---
+
 - [ ] This change does not seem to have any potential risks to expose data
+
+---
 
 - [ ] I have come up with relevant scenarios to test and stated them in a comment of this PR
 - [ ] I have reviewed the scorecard results and acted on them

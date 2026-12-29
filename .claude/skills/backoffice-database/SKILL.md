@@ -32,24 +32,35 @@ migration / application path.
 
 Defaults: `--env test`, schema `public`.
 
+If no market is given or clear from the conversation, use `--market se` on test and say so. Never
+default the market on production; ask for it.
+
 Map `$ARGUMENTS` to a workflow:
 
 | Argument Pattern | Approach |
 |------------------|----------|
 | (empty) | List databases, schemas, and tables |
-| `table_name` or `schema.table_name` | Schema inspection |
+| `schema.table_name` | Schema inspection |
 | `SELECT ...` or SQL query | Query validation and execution |
-| Bare word (no dots) | Try as a schema in the current DB and list its tables; if none, retry as a database (`--db <word>`) and list its schemas |
+| Bare word (no dots) | Try as a table in the app database and run Schema inspection; if none, as a schema and list its tables; if none, as a database (`--db <word>`) and list its schemas |
 
-If `information_schema` returns 0 rows, retry with `--db <resolved app database>`.
+**Schema inspection** returns columns (type, nullability, default), primary key and other
+constraints, foreign keys, and indexes. Query `information_schema` / `pg_catalog` for these; the
+wrapper refuses `\d`.
+
+If `information_schema` returns 0 rows for a table, confirm you are connected to the resolved app
+database, then search all its non-system schemas. If there is still no match, show close table names
+(`ILIKE '%<word>%'`) and say which databases and schemas you searched.
 
 Limit output to 50 rows with a truncation notice for larger result sets.
 
 ## Cached Overview
 
-For `--env test`, if `@references/database-overview.md` exists, present its cached data directly
-instead of re-querying. It lists databases, schemas, and tables only; for column detail, run
-**Schema inspection**. It reflects test only — never use it to answer a production request.
+For `--env test`, if `@references/database-overview.md` exists, use it instead of re-querying for the
+database list, and for the schemas and tables of the databases named in its section headings. State
+its "Last updated" date when you present it. Query live for any other database, or when a table isn't
+listed. It has no column detail; for that, run **Schema inspection**. It reflects test only — never
+use it to answer a production request.
 
 ## Schema Is Truth, Data Is Not (test environment)
 

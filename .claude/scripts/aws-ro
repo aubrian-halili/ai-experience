@@ -13,7 +13,8 @@
 #      ecr get-login-password, sts get-session-token, ...) and data-plane reads that pull customer
 #      records (s3api get-object, dynamodb get-item, ...) are refused even though they "read".
 #   3. Flag guard — no --endpoint-url, no second --profile, no --with-decryption,
-#      no --include-value(s), no `logs tail --follow`.
+#      no --include-value(s), no --unmask (or Logs Insights unmask()), no `logs tail --follow`,
+#      no --cli-input-json/yaml (they can set any of these). Shortened flags are caught too.
 #   4. Environment pinning — inherited AWS_* credential and endpoint variables are dropped, so the
 #      call runs as the named profile and nothing else.
 #
@@ -93,20 +94,44 @@ esac
 [ "$allowed" = 1 ] || refuse "'$service $operation' is not a read operation"
 
 # --- 4. flag guard -----------------------------------------------------------------------------
+# The CLI accepts shortened flags (--with-decrypt), so any prefix of a blocked flag is blocked too.
+# Only the flag name is compared, so `--flag=value` is covered.
+is_flag() {  # is_flag <arg> <blocked-flag>: true when <arg> is <blocked-flag> or a prefix of it
+    local name=${1%%=*}
+    [ "${#name}" -ge 3 ] && [[ "$name" == --* ]] && [[ "$2" == "$name"* ]]
+}
+
 for arg in "$@"; do
-    case "$arg" in
-        --profile|--profile=*)
-            refuse "pass --profile before <service> so the wrapper sees it" ;;
-        --endpoint-url|--endpoint-url=*)
-            refuse "--endpoint-url is not allowed" ;;
-        --with-decryption)
-            refuse "--with-decryption would reveal SecureString values" ;;
-        --include-value|--include-values)
-            refuse "--include-value(s) would reveal API key values" ;;
-        --follow|-f)
-            [ "$service $operation" != "logs tail" ] || refuse "'logs tail --follow' never returns; use --since instead" ;;
-    esac
+    # `ecs describe-*` and others have a real `--include` flag. On apigateway it is a shortened
+    # --include-value(s), so it stays blocked there.
+    if [ "$arg" = "--include" ] && [ "$service" != "apigateway" ]; then continue; fi
+    if is_flag "$arg" --profile; then
+        refuse "pass --profile before <service> so the wrapper sees it"
+    elif is_flag "$arg" --endpoint-url; then
+        refuse "--endpoint-url is not allowed"
+    elif is_flag "$arg" --with-decryption; then
+        refuse "--with-decryption would reveal SecureString values"
+    elif is_flag "$arg" --include-values; then
+        refuse "--include-value(s) would reveal API key values"
+    elif is_flag "$arg" --unmask; then
+        refuse "--unmask would reveal log data masked by a data protection policy"
+    elif is_flag "$arg" --cli-input-json || is_flag "$arg" --cli-input-yaml; then
+        refuse "--cli-input-json/yaml can set blocked options unseen; pass them as flags"
+    elif [ "$service $operation" = "logs tail" ] && { [ "$arg" = "-f" ] || is_flag "$arg" --follow; }; then
+        refuse "'logs tail --follow' never returns; use --since instead"
+    fi
 done
+
+# Logs Insights has the same reveal as a query function, so it arrives inside --query-string.
+if [ "$service $operation" = "logs start-query" ] \
+    && printf '%s\n' "$@" | grep -qiE 'unmask[[:space:]]*\('; then
+    refuse "unmask() would reveal log data masked by a data protection policy"
+fi
+# A query loaded from a file cannot be checked for unmask().
+if [ "$service $operation" = "logs start-query" ] \
+    && printf '%s\n' "$@" | grep -qE '^(--[a-z-]+=)?fileb?://'; then
+    refuse "pass the query inline, not from a file, so it can be checked"
+fi
 
 # --- 5. run, with the environment pinned to the named profile ----------------------------------
 cmd=(aws --profile "$profile")
