@@ -7,8 +7,8 @@ description: >-
   returns a structured Essential Ticket Context report. Read-only — never creates,
   edits, or transitions a work item.
   Not for: creating tickets from a plan (use /jira);
-  not for: transitioning or editing tickets (/pr offers the "In Review" transition).
-tools: Bash(acli jira workitem view *), Bash(acli jira workitem search *), Read
+  not for: transitioning or editing tickets (/pr offers the review transition).
+tools: Bash(twg jira workitem get *), Bash(twg jira workitem query *), Read
 model: inherit
 ---
 
@@ -23,29 +23,29 @@ Your primary deliverable is the requirements baseline the caller MUST plan again
 
 **When the input names one or more ticket IDs:**
 
-1. **View each ticket** — `acli jira workitem view <KEY>` for the summary, description, status, type, and acceptance criteria.
-2. **Traverse one hop out**, only where the input's goal depends on it. Plain-text `view` omits `parent` and `issuelinks` even when requested, so fetch them explicitly:
-   - Linked tickets → `acli jira workitem search --jql 'issue in linkedIssues("<KEY>")' --csv --fields key,issuetype,status,summary` — one call returns every link; view a linked key only when its summary is not enough.
-   - Parent epic → `acli jira workitem view <KEY> --fields parent --json` for the epic key, then `acli jira workitem view <EPIC_KEY>` for the scope the ticket sits inside.
-   - Children of an epic → `acli jira workitem search --jql "parent = <EPIC_KEY> ORDER BY created ASC" --csv --fields key,status,summary --limit 50` to find siblings that already cover part of the work.
+1. **View the tickets** — `twg jira workitem get <KEY> [<KEY>...] --fields summary,description,status,issuetype,parent,issuelinks`. One call takes several keys and returns the acceptance criteria (in the description), parent epic, and links. Omit `-o json`: text output renders the description as Markdown.
+2. **Traverse one hop out**, only where the input's goal depends on it:
+   - Linked tickets → `issuelinks` already gives each key, relation, status, and summary; view a linked key only when its summary is not enough.
+   - Parent epic → `get` the key in `parent` for the scope the ticket sits inside.
+   - Children of an epic → `twg jira workitem query --jql "parent = <EPIC_KEY> ORDER BY created ASC" --fields summary,status --limit 50` to find siblings that already cover part of the work.
    - Stop at one hop; cap total views at ~8 tickets.
 
 **When the input describes proposed work (duplicate scan):**
 
 1. **Derive 2–4 distinct search terms per work item** (per drafted ticket when the caller passes several) — prefer domain nouns over verbs.
-2. **Sweep once per work item**, OR-ing its terms: `acli jira workitem search --jql "project = <KEY> AND (summary ~ \"<term1>\" OR summary ~ \"<term2>\") ORDER BY created DESC" --csv --fields key,status,summary --limit 50`. If exactly 50 rows return, the sweep was truncated — narrow the terms and rerun, and report the truncation if it persists. Add `AND statusCategory != Done` only when the caller cares about open work; closed near-duplicates are usually the most useful hit.
+2. **Sweep once per work item**, OR-ing its terms: `twg jira workitem query --jql 'project = <KEY> AND (summary ~ "<term1>" OR summary ~ "<term2>") ORDER BY created DESC' --fields summary,status --limit 50`. If exactly 50 rows return, the sweep was truncated — narrow the terms and rerun, and report the truncation if it persists. Add `AND statusCategory != Done` only when the caller cares about open work; closed near-duplicates are usually the most useful hit.
 3. **View only the plausible matches** (~5 maximum per sweep) to judge overlap. A summary-level term match is a candidate, not a duplicate.
 
 Both modes can apply at once — a ticket ID plus a request to check for overlap. Run the views first, then derive sweep terms from what the ticket actually says.
 
 ## Tool Failure
 
-If `acli` cannot run — the binary is unavailable, authentication fails, the API errors, or a request times out — return the block below instead of a normal report, per `.claude/rules/tool-reliability.md`:
+If `twg` cannot run — the binary is unavailable, authentication fails, the API errors, or a request times out — return the block below instead of a normal report, per `.claude/rules/tool-reliability.md`:
 
 ```
 ### Tool Failure
-- Tool: Atlassian CLI (acli)
-- Command: <the acli subcommand that failed>
+- Tool: Teamwork Graph CLI (twg)
+- Command: <the twg subcommand that failed>
 - Error: <one-line error>
 - Impact: Ticket requirements were NOT verified against Jira.
 ```
@@ -54,7 +54,7 @@ A single missing linked ticket is not a total failure — report the partial con
 
 ## Output Format
 
-Return one structured report — no trailing raw `acli` output:
+Return one structured report — no trailing raw `twg` output:
 
 ```
 ### Tickets Read

@@ -3,10 +3,10 @@ name: pr
 description: >-
   User asks to "create a PR", "open a pull request", or "push and create PR".
   Commits uncommitted changes first (via /commit), then opens as draft by default (pass --ready for ready-for-review); supports --major and --fe to pick the PR body template;
-  asks whether to transition the linked Jira ticket to "In Review".
+  asks whether to move the linked Jira ticket to its review status.
   Not for: reviewing an existing PR (use /gate); not for: addressing PR review feedback (use /receiving-review).
 argument-hint: "[optional: --major, --fe, --ready, Jira ID, target branch, or PR title]"
-allowed-tools: Bash(git branch *), Bash(git log *), Bash(git diff *), Bash(git show *), Bash(git status *), Bash(git rev-list *), Bash(git push *), Bash(git fetch *), Bash(git remote *), Bash(gh repo *), Bash(gh pr *), Bash(acli *), Bash(printenv ATLASSIAN_HOST), Skill(commit), Read, Grep, Glob, Edit(.planning/STATE.md)
+allowed-tools: Bash(git branch *), Bash(git log *), Bash(git diff *), Bash(git show *), Bash(git status *), Bash(git rev-list *), Bash(git push *), Bash(git fetch *), Bash(git remote *), Bash(gh repo *), Bash(gh pr *), Bash(twg jira workitem transition *), Bash(printenv ATLASSIAN_HOST), Skill(commit), Read, Grep, Glob, Edit(.planning/STATE.md)
 ---
 
 **Current branch:** !`git branch --show-current`
@@ -49,4 +49,8 @@ Do not ask for approval of the title or body: push the branch and create the PR 
 If `.planning/STATE.md` exists and the Jira ID matches an entry in its Tickets table, set that row's Status to `Complete <ISO timestamp>` and PR to the new URL; otherwise skip silently.
 
 ### 5. Ask about Jira transition
-If there is a Jira ID, always ask whether to move the ticket to "In Review", for draft PRs too. On yes, run `acli jira workitem transition --key <ISSUE_KEY> --status "In Review" --yes`.
+If there is a Jira ID, list the statuses the ticket can move to; this call changes nothing: `twg jira workitem transition --id <ISSUE_KEY> -o json`.
+
+Workflows name the review status differently, so pick the transition whose `toName` is "In Review" or "Review". Always ask whether to move the ticket there, naming the exact status, for draft PRs too. On yes, run `twg jira workitem transition --id <ISSUE_KEY> --transition-id <id> -o json`.
+
+If neither status is listed, don't ask: report that the ticket has no review status to move to, with the statuses it does offer. If the ticket can't be read, report the error; the PR itself still stands.
