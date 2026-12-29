@@ -7,7 +7,7 @@ description: >-
   Not for: Confluence wiki pages (use /confluence).
 argument-hint: "[optional: --dry-run, --section <heading-name>]"
 disable-model-invocation: true
-allowed-tools: Bash(git log *, git diff *, git blame *, ls *, wc *), Read, Grep, Glob, Edit, Write
+allowed-tools: Bash(git log *), Bash(git diff *), Bash(git blame *), Bash(ls *), Bash(wc *), Read, Grep, Glob, Edit, Write
 ---
 
 **CLAUDE.md:** !`test -f CLAUDE.md && echo "exists ($(wc -l < CLAUDE.md | tr -d ' ') lines)" || echo "missing"`

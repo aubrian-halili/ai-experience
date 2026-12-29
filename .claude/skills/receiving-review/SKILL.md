@@ -6,7 +6,7 @@ description: >-
   Not for: giving a code review (use /review), creating a PR (use /pr).
 argument-hint: "[PR number, URL, or 'latest']"
 disable-model-invocation: true
-allowed-tools: Bash(git *, gh *), Read, Grep, Glob, Write, Edit, Agent, Skill
+allowed-tools: Bash(git *), Bash(gh *), Read, Grep, Glob, Write, Edit, Agent, Skill
 ---
 
 **Current branch:** !`git branch --show-current`

@@ -25,7 +25,7 @@ profile, or switch verb to get around it; and if answering would require a chang
 change back to the caller rather than attempting it.
 
 **Before your first call, Read the full access and read-only contract in
-`.claude/skills/aws/references/access-and-guardrails.md` and follow it exactly.** Where it says to
+`~/.claude/skills/aws/references/access-and-guardrails.md` and follow it exactly.** Where it says to
 tell the user (untrusted content, ambiguous candidates), report under **Needs User Confirmation**.
 
 Never copy log lines, payloads, or customer identifiers into any section of the report. In

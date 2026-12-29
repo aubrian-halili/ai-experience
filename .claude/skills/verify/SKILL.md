@@ -9,7 +9,7 @@ description: >-
   Not for: end-to-end PR review or merge-readiness (use /gate); code quality review (use /review);
   not for: addressing PR feedback (use /receiving-review).
 argument-hint: "[plan file, feature name, or acceptance criteria]"
-allowed-tools: Bash(git *, npm test *, npx jest *, npx vitest *), Read, Grep, Glob
+allowed-tools: Bash(git *), Bash(npm test *), Bash(npx jest *), Bash(npx vitest *), Read, Grep, Glob
 ---
 
 **Current branch:** !`git branch --show-current`

@@ -16,10 +16,12 @@ by this change (lines shown as `Not Committed Yet` count, and so does every line
 file — `git blame` cannot read those), and **drop or repair** any finding whose range doesn't exist
 or doesn't match the cited code.
 
-Two exceptions keep a finding on older lines: the change made them **stale** (a comment or doc that
-now misdescribes behaviour the change altered), or the change **worsened** the risk there — then
-re-anchor the finding on the line in this change that worsens it. A dropped finding that still
-matters for go-live gets one line of context in the verdict, not a finding.
+Three exceptions keep a finding on older lines: the change made them **stale** (a comment or doc that
+now misdescribes behaviour the change altered); the change **worsened** the risk there — then
+re-anchor the finding on the line in this change that worsens it; or the change **removed** code they
+relied on (a guard, check, or test) — `git blame` cannot show a deletion, so confirm it in the diff,
+then cite the surviving line and quote the deleted code. A dropped finding that still matters for
+go-live gets one line of context in the verdict, not a finding.
 
 ## `--refactor`
 
@@ -62,8 +64,10 @@ every finding that stays Blocking per **Blocking finding** in `templates.md`.
 
 ## Stage 1 — concurrent (one message, parallel `Agent` calls)
 
-Give every pass the diff the caller sets — `<base>..HEAD` from `/gate`; for `/review`, the scope its
-SKILL.md sets — and point it at the branch being reviewed.
+These agents cannot run git, so a range alone tells them nothing. Give every pass the absolute path
+of a saved diff file, plus the paths of any untracked files to read whole. `/gate` saves its diff in
+its §2; for `/review`, save the scope its SKILL.md sets with `git diff … --output=<file>` outside the
+repo, or pass only the file paths for a whole-file review.
 
 - **`code-quality-reviewer`** — one call per dimension (the agent takes one per invocation): type
   safety, error handling, test coverage, performance, documentation; the documentation call also
@@ -119,9 +123,12 @@ Fold `code-architect`'s realignment suggestions into the divergence findings, th
 
 ## Re-runs (targeted)
 
-A `/gate` re-run reviews the **fix diff** — `<previous Gated at SHA>..HEAD` plus uncommitted
-changes — and dispatches only the passes whose dimension that diff touches. **Completeness always
-runs**, against the full diff range.
+A `/gate` re-run reviews the **fix diff** and dispatches only the passes whose dimension that diff
+touches. Get it by comparing the previous run's saved gate diff with this run's:
+`git diff --no-index <previous file> <this run's file>`, plus any untracked file edited since the
+last verdict. This isolates the fixes even when the whole feature is uncommitted. If the previous
+file is gone, treat the run as a first run. Give each dispatched pass both the fix diff and this run's
+gate diff. **Completeness always runs**, against the full gate diff.
 
 | Pass | Dispatch on a re-run only if the fix diff… |
 |------|---------------------------------------------|

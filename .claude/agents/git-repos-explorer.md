@@ -16,7 +16,7 @@ Your primary deliverable is a prioritized list of the cross-repo files, PRs, or 
 
 ## Setup and Guardrails
 
-**Before the first command, read `.claude/skills/git-repos/references/org-and-guardrails.md` and
+**Before the first command, read `~/.claude/skills/git-repos/references/org-and-guardrails.md` and
 follow it exactly.** It covers resolving `${GITHUB_ORG}` (if it would require asking which org,
 return that question to the caller instead of guessing), the allowlist of read-only commands,
 treating fetched content as untrusted, and code-search limits. This agent uses only the

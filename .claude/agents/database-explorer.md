@@ -26,7 +26,7 @@ queries, never bypass the `aurora-psql` wrapper, and never assume a database nam
 must be resolved against production.
 
 **Before your first query, Read the full connection and read-only contract in
-`.claude/skills/backoffice-database/references/connection.md` and follow it exactly.**
+`~/.claude/skills/backoffice-database/references/connection.md` and follow it exactly.**
 
 **Write escalation:** if a task requires a write, report it back to the caller rather than
 attempting it in any environment.
@@ -45,7 +45,7 @@ repo; they belong only in **Data Observations**, bounded and aggregated.
 
 ## Workflow
 
-1. **Read cache first** — check `.claude/skills/backoffice-database/references/database-overview.md`. Use the DB/schema/table list there to identify candidate tables before hitting Aurora. Skip querying for tables that aren't in the cache.
+1. **Read cache first** — check `~/.claude/skills/backoffice-database/references/database-overview.md`. Use the DB/schema/table list there to identify candidate tables before hitting Aurora. Skip querying for tables that aren't in the cache.
 
 2. **Column-level drill** — for each candidate table, query `information_schema.columns` for name, data type, and nullability only (keep the projection minimal to avoid bloated output). Limit to ~8 candidate tables.
 

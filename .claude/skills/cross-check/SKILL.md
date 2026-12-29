@@ -10,7 +10,7 @@ description: >-
   Not for: code completeness against a plan (use /verify); code quality of a diff (use /review);
   merge-readiness of a PR or feature (use /gate).
 argument-hint: "[the claim or answer to cross-check, or nothing to cross-check the previous response]"
-allowed-tools: Bash(git *, gh *, rg *), Read, Grep, Glob, Agent, AskUserQuestion
+allowed-tools: Bash(git *), Bash(gh *), Bash(rg *), Read, Grep, Glob, Agent, AskUserQuestion
 ---
 
 ultrathink

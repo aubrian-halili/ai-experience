@@ -8,7 +8,7 @@ description: >-
   edits, or transitions a work item.
   Not for: creating tickets from a plan (use /jira);
   not for: transitioning or editing tickets (/pr offers the "In Review" transition).
-tools: Bash(acli jira workitem view *, acli jira workitem search *), Read
+tools: Bash(acli jira workitem view *), Bash(acli jira workitem search *), Read
 model: inherit
 ---
 
