@@ -6,7 +6,7 @@ description: >-
   offers to transition the linked Jira ticket to "In Review".
   Not for: reviewing an existing PR (use /gate); not for: addressing PR review feedback (use /receiving-review).
 argument-hint: "[optional: --major, --fe, --ready, target branch, or PR title]"
-allowed-tools: Bash(git branch *, git log *, git diff *, git show *, git status *, git rev-list *, git push *, git fetch *, git remote *, gh repo *, gh pr *, acli *, printenv ATLASSIAN_HOST), Read, Grep, Glob, Edit(.planning/STATE.md)
+allowed-tools: Bash(git branch *), Bash(git log *), Bash(git diff *), Bash(git show *), Bash(git status *), Bash(git rev-list *), Bash(git push *), Bash(git fetch *), Bash(git remote *), Bash(gh repo *), Bash(gh pr *), Bash(acli *), Bash(printenv ATLASSIAN_HOST), Read, Grep, Glob, Edit(.planning/STATE.md)
 ---
 
 **Current branch:** !`git branch --show-current`

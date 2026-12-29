@@ -9,7 +9,7 @@ description: >-
   Not for: standalone completeness check (use /verify); standalone quality review of local code (use /review);
   addressing PR review feedback (use /receiving-review).
 argument-hint: "[PR number/URL, or nothing to gate the current feature]"
-allowed-tools: Bash(git *, gh *, npm test *, npx jest *, npx vitest *, npx tsc *, npx eslint *), Read, Grep, Glob, Agent, AskUserQuestion
+allowed-tools: Bash(git *), Bash(gh *), Bash(npm test *), Bash(npx jest *), Bash(npx vitest *), Bash(npx tsc *), Bash(npx eslint *), Read, Grep, Glob, Agent, AskUserQuestion
 ---
 
 **Current branch:** !`git branch --show-current`
@@ -37,6 +37,8 @@ do not re-gate until it is clean.
 
 ### 1. Pre-flight
 
+- If given a URL, check that its owner/repo matches `git remote get-url origin`. If it does not, stop
+  and tell the user to run the gate from a checkout of that repo.
 - Refuse if the working tree is dirty (see **Working tree** above) — stop and report. On a re-run,
   uncommitted changes that are this session's fixes for the previous verdict are expected; keep them.
 - `gh pr view <number> --json state,isDraft,author,labels,baseRefName,headRefName,title,body`
@@ -47,7 +49,12 @@ do not re-gate until it is clean.
 
 - If `pr-<number>` already exists locally: `git fetch origin "pull/<number>/head"`, then `git log FETCH_HEAD..pr-<number> --oneline` — any local-only commits → stop and report, unless this is a re-run and they are this session's fixes: then skip the fast-forward and gate the local branch (if `FETCH_HEAD` also has commits the local branch lacks, stop and report the divergence).
 - `git fetch origin "pull/<number>/head:pr-<number>"` (creates, fast-forwards, or no-ops), then `git checkout pr-<number>`. If already on `pr-<number>`, use `git merge --ff-only FETCH_HEAD` instead — git refuses to fetch into the checked-out branch.
-- `git fetch origin <baseRefName>`; the diff range is `origin/<baseRefName>..HEAD`.
+- `git fetch origin <baseRefName>`, then save the **gate diff** with
+  `git diff --merge-base origin/<baseRefName> --output=<file>`. Name the file
+  `gate-<PR number or branch>-run<N>.diff` (N = 1 on the first run) and put it in the session
+  scratchpad or another directory outside the repo. The diff compares the working tree with the merge
+  base, so commits that landed on the base after branching do not appear as reversals. It omits
+  untracked files; list those with `git ls-files --others --exclude-standard`.
 
 ### 3. Derive requirements
 
@@ -61,7 +68,7 @@ do not re-gate until it is clean.
 Dispatch from **this (main) loop**, all in **one message** (see the nesting rule in
 `references/passes.md`). On a re-run, dispatch only what **Re-runs** in `references/passes.md` selects.
 
-- **Completeness** — one `general-purpose` `Agent` call following `references/completeness.md`, given the derived requirements **and the diff range from §2**.
+- **Completeness** — one `general-purpose` `Agent` call following `references/completeness.md`, given the derived requirements **and the gate diff file and untracked-file list from §2**.
 - **Review — Stage 1** — every Stage 1 pass from `references/passes.md`, one `Agent` call each.
 
 Then **Review — Stage 2** per `references/passes.md` (depends on `code-explorer`).
@@ -69,17 +76,31 @@ Then **Review — Stage 2** per `references/passes.md` (depends on `code-explore
 ### 5. Provenance and verdict (hard step)
 
 Run **Provenance and citations** from `references/passes.md` on **every** finding before it enters
-the verdict, then combine completeness + the surviving review findings into one verdict using
-`references/templates.md`.
+the verdict, then combine completeness, the surviving review findings, and the merge state below into
+one verdict using `references/templates.md`.
+
+**Merge state** (PR mode only, on every run including re-runs) — read it just before the verdict, so CI
+has had time to finish: `gh pr view <number> --json headRefOid,mergeable,statusCheckRollup`
+
+- `mergeable` is `CONFLICTING` → blocker. `UNKNOWN` means GitHub is still computing it: retry once
+  after a few seconds, then note it as unknown.
+- Any check whose `conclusion` or `state` is `FAILURE`, `ERROR`, `TIMED_OUT`, `CANCELLED`,
+  `STARTUP_FAILURE` or `ACTION_REQUIRED` → blocker; name the check and link it.
+- Pending checks, or no checks at all → note them; they do not block.
+- If the gated code has fixes that are not pushed (local `HEAD` differs from `headRefOid`, or there are
+  uncommitted changes), these results describe the old code. Say so. A failed check still blocks unless
+  the sweep ran the same check locally and it passed.
 
 ## Feature mode
 
-No checkout (already on the feature branch). Dispatch using the **same topology as §4–§5**, with two deltas: completeness runs `references/completeness.md` against the **Definition of Done / Observable Truths** in `.planning/STATE.md`, and the diff range is `origin/main..HEAD` plus uncommitted changes (run `git fetch origin main` first). If `STATE.md` has no Definition of Done or Observable Truths, apply the §3 sufficiency rule and ask.
+If the current branch name has a ticket ID that is not in the Tickets table of `.planning/STATE.md`, the plan may be left over from other work: ask whether to gate against it, unless the user already confirmed that in this conversation. Skip this check if the table is empty or missing.
+
+No checkout (already on the feature branch). Dispatch using the **same topology as §4–§5**, with three deltas: there is no merge state to read, completeness runs `references/completeness.md` against the **Definition of Done / Observable Truths** in `.planning/STATE.md`, and the gate diff is saved as in §2 with `main` as the base (run `git fetch origin main` first). If `STATE.md` has no Definition of Done or Observable Truths, apply the §3 sufficiency rule and ask.
 
 ## Combined verdict
 
-**READY** only when completeness is **PASS** *and* review has no Blocking findings; otherwise
-**BLOCKED** (rule and severity in `references/templates.md`).
+**READY** only when completeness is **PASS**, review has no Blocking findings, *and* (PR mode) the
+merge state has no blocker; otherwise **BLOCKED** (rule and severity in `references/templates.md`).
 
 A pass that errors, times out, or returns no report has **failed**, not come back clean: name it under
 **Passes skipped / failed**, and the verdict is BLOCKED until it is re-run or the user explicitly
@@ -94,8 +115,8 @@ stronger. The recommendation is one of:
 - **Fix now** — concrete impact on this change, *and* a local fix (doc, test, type) that adds no
   mechanism and has been checked against the repo's written conventions.
 - **Follow-up** — real impact, but the fix adds a mechanism, reaches beyond this change's scope, or
-  touches older code. Record it where the repo tracks follow-ups (ADR follow-ups, an INDEX, or a
-  ticket) — **never as code in this branch**.
+  touches older code. Once the user accepts it, record it where the repo tracks follow-ups (ADR
+  follow-ups, an INDEX, or a ticket) — **never as code in this branch**.
 - **Ignore** — no concrete impact, already covered, or style the repo does not enforce. Say which.
 
 Each recommendation gets one sentence of reasoning that refers to the **impact**, not to the

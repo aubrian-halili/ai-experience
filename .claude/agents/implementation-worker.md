@@ -3,7 +3,7 @@ name: implementation-worker
 description: >-
   Scoped implementation agent for parallel task execution with worktree isolation.
   Use when dispatching independent implementation tasks that can run concurrently.
-tools: Read, Grep, Glob, Edit, Write, Bash(npm test *, npx tsc *, npx jest *, npx vitest *)
+tools: Read, Grep, Glob, Edit, Write, Bash(npm test *), Bash(npx tsc *), Bash(npx jest *), Bash(npx vitest *)
 model: inherit
 isolation: worktree
 permissionMode: acceptEdits

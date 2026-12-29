@@ -13,8 +13,8 @@ it is safe to run inline or as a single nested `Agent` call.
 | Directory | Anti-pattern scan + wiring check |
 | `"stubs"` / `"todos"` / `"placeholders"` | Focused scan across codebase |
 
-Default diff range: `origin/main..HEAD` (fall back to `HEAD~1..HEAD`). The caller may pass an
-explicit range and acceptance criteria.
+Default diff range: `origin/main...HEAD` (fall back to `HEAD~1..HEAD`). The caller may pass an
+explicit range or a saved diff file, and acceptance criteria.
 
 ## Three-Level Verification
 

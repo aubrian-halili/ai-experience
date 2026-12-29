@@ -35,7 +35,9 @@ does not settle it.
 
 **option `description`** — one line: `Effort [S/M/L] · [N] files · [main trade-off]`.
 
-**option `preview`**:
+**option `preview`** — if the tool's options have no `preview` field, print these blocks as message
+text before asking, and add what changes, reversibility, and confidence to each `description`,
+since the dialog may hide that text:
 
 ~~~markdown
 - **What changes**: [1–2 plain sentences describing the option concretely]
@@ -94,6 +96,20 @@ Explicit boundaries — things a reader might assume are included but are NOT, t
 
 ---
 
+### Design Approach
+
+[Follows, Files changed, Risk, Design Forks, and Recommendation lines from the Design Approach Template]
+
+**Grounding**: findings the phases rely on, summarized (no log lines, customer identifiers, or production row values), or "None":
+
+- [finding] — [source: `file:line`, table, or resource and time window]
+
+**Unverified**: facts the plan assumes, or "None":
+
+- [assumption] — [phase it affects, and how to check it]
+
+---
+
 ### Phase Breakdown
 
 > **Vertical slices, not horizontal layers.** Each phase must cross every layer it needs
@@ -148,6 +164,14 @@ Explicit boundaries — things a reader might assume are included but are NOT, t
 | Decision | Rationale | Date |
 |----------|-----------|------|
 | Architecture: [Existing Patterns / Minimal Changes / Hexagonal] | [Why this approach was chosen] | [When] |
+
+### References
+
+Cross-repo files that `/feature` reads before implementing, or "None":
+
+| Repo | Path | Pattern to follow | Phases |
+|------|------|-------------------|--------|
+| `<org>/<repo>` | `path/to/file` | [what to reuse, and any difference to keep in mind] | [1, 3] |
 
 ### Tickets *(populated by /jira)*
 

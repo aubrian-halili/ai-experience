@@ -7,7 +7,7 @@ description: >-
   blog posts can be created directly as drafts.
   Not for: Jira ticket management (use /jira); not for: syncing local repo docs like CLAUDE.md (use /doc-sync).
 argument-hint: "[view <page-id> | update <page-id> | search <query> | blogs <space-id> | blog <title> | spaces]"
-allowed-tools: Bash(acli confluence page view *, acli confluence space list *, acli confluence space view *, acli confluence blog list *, acli confluence blog view *, acli confluence blog create *, acli --version, printenv ATLASSIAN_HOST), Write(.confluence/*.xhtml)
+allowed-tools: Bash(acli confluence page view *), Bash(acli confluence space list *), Bash(acli confluence space view *), Bash(acli confluence blog list *), Bash(acli confluence blog view *), Bash(acli confluence blog create *), Bash(acli --version), Bash(printenv ATLASSIAN_HOST), Write(.confluence/*.xhtml)
 disable-model-invocation: true
 ---
 

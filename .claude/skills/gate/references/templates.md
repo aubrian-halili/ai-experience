@@ -115,6 +115,12 @@ finding, but one hinges on a requirement or design question only the user can se
 **Verdict**: Approve | Request Changes | Needs Discussion
 - **Blocking**: [findings in the Blocking finding shape, or "none"]
 
+### Merge state
+[PR mode only; omit in Feature mode.]
+- **Conflicts**: none | CONFLICTING with `<base>` | unknown
+- **CI**: passed | failed: [check name + link] | pending: [check names] | no checks
+- [If fixes are not pushed: "CI ran on `<headRefOid>`, not on the gated code."]
+
 ### Context
 [One line each for findings dropped by provenance that still matter for go-live, or "none".]
 
@@ -122,12 +128,13 @@ finding, but one hinges on a requirement or design question only the user can se
 
 ## Gate verdict: READY | BLOCKED
 
-READY = completeness PASS and no Blocking findings. Non-blocking and Optional findings never block
+READY = completeness PASS, no Blocking findings, and (PR mode) no merge conflict or failed check.
+Pending checks do not block. Non-blocking and Optional findings never block
 and never require another gate run.
 
-[If READY: state that completeness and quality both passed.]
-[If BLOCKED: numbered list of blockers — each the failing dimension + `file:line` + what to fix in
-one line, pointing to its full Blocking finding above (e.g. "see Blocking #2").]
+[If READY: state that completeness and quality both passed, and name any check still pending.]
+[If BLOCKED: numbered list of blockers — each the failing dimension + `file:line` (or the check name,
+or "merge conflict") + what to fix in one line, pointing to its full Blocking finding above (e.g. "see Blocking #2").]
 
 ### Since the last run
 - **Fixed**: [findings from the previous run that are now resolved, or "first run"]

@@ -8,7 +8,7 @@ description: >-
   possible duplicate is found or a tool fails.
   Not for: mentioning a Jira ticket ID as context for other work (use /plan or /feature); not for: transitioning or editing existing tickets.
 argument-hint: "[PROJECT]"
-allowed-tools: Read, Write(.planning/STATE.md), Write(.planning/tickets/*.md), Write(.planning/tickets/*.json), Edit(.planning/STATE.md), Agent, Bash(acli jira workitem search *, acli jira workitem view *, acli jira workitem create *, acli jira workitem edit *, acli jira workitem link *, acli --version, python3 .claude/skills/jira/scripts/build-workitem.py *)
+allowed-tools: Read, Write(.planning/STATE.md), Write(.planning/tickets/*.md), Write(.planning/tickets/*.json), Edit(.planning/STATE.md), Agent, Bash(acli jira workitem search *), Bash(acli jira workitem view *), Bash(acli jira workitem create *), Bash(acli jira workitem edit *), Bash(acli jira workitem link *), Bash(acli --version), Bash(python3 ~/.claude/skills/jira/scripts/build-workitem.py *)
 ---
 
 ## Input Handling
@@ -29,7 +29,7 @@ Default project: `UN`. Override via `$ARGUMENTS` (e.g., `/jira PROJ`).
 
 Do not ask for approval at any step: draft, check, create and record the ticket in one pass, then report the result. The run pauses only for:
 - **A possible duplicate** (§2.1).
-- **A tool failure**, per `.claude/rules/tool-reliability.md` — except where a step defines its own recovery, which runs without pausing and is reported at the end: create rejected on `--parent` → retry without it (§2.3), link failure → keep the ticket (§3).
+- **A tool failure**, per `.claude/rules/tool-reliability.md` — except where a step defines its own recovery, which runs without pausing and is reported at the end: description line rejected by the converter → fix it and rebuild (§2.3), create rejected on `--parent` → retry without it (§2.3), link failure → keep the ticket (§3).
 
 The only other question is manual mode's request for the created ticket ID (§4).
 
@@ -45,7 +45,7 @@ Show the draft (Summary, Type, acceptance-criteria count), then continue to §2.
 
 ### 2. Create Ticket
 
-1. **Check for duplicates** — launch one `jira-explorer` agent with the project key and the drafted summary as its research question, asking for a duplicate sweep.
+1. **Check for duplicates** — launch one `jira-explorer` agent with the project key and the drafted summary as its research question, asking for a duplicate sweep. If the plan's `**Source**:` line names a ticket ID, pass it too and ask for its type, status, and summary. A source ticket that is not an epic already covers this work, so treat it as a `possible duplicate` match.
    - **Any `possible duplicate` match** → **stop** before writing or creating anything. Show each match (key, summary, status) and the terms swept, then ask the user how to proceed:
      - **Use existing** — skip creation and §3, and record the chosen existing key and its summary in §4.
      - **Create anyway** — continue to step 2.
@@ -72,15 +72,16 @@ Show the draft (Summary, Type, acceptance-criteria count), then continue to §2.
 
 3. **Build the work item payload** as ADF (acli stores plain text verbatim, so raw markdown would render as literal `##` and `-`):
    ```bash
-   python3 .claude/skills/jira/scripts/build-workitem.py .planning/tickets/ticket.md \
+   python3 ~/.claude/skills/jira/scripts/build-workitem.py .planning/tickets/ticket.md \
      --project <KEY> --type <TYPE> --summary "<SUMMARY>" \
      [--label <l>] [--parent <ID>] \
      > .planning/tickets/ticket.json
    ```
+   - **`--summary`**: plain text with no backticks, `$`, or double quotes — the shell would expand them and silently drop words from the title.
    - **`--parent`**: pass only when the plan's `**Source**:` line names an epic ID; otherwise omit it. **`--label`**: only when the user supplies one. Never take either from duplicate-search results.
    - **`--parent`** maps to acli's `parentIssueId`, which its schema documents as sub-task only. Passing an epic as the parent of a Story or Task is untested — if creation fails on it, retry without `--parent`, then add a `Relates` link to the epic in §3 and tell the user the epic **parent** field still needs setting in Jira (a link is not epic parentage).
 
-   On non-zero exit (reason on stderr), apply `.claude/rules/tool-reliability.md` — the proceed option here is creating with a plain-text `--description`, stating that the ticket body will not render.
+   If stderr names a rejected line (`build-workitem: line N: …`), fix that line's formatting in `ticket.md` without changing its meaning, and rebuild. On any other non-zero exit, apply `.claude/rules/tool-reliability.md` — the proceed option here is creating with a plain-text `--description`, stating that the ticket body will not render.
 
 4. **Create via acli**: run `acli jira workitem create --from-json .planning/tickets/ticket.json` with no other flags — in particular **not `--priority`**, which is not a valid flag (priority stays as the "Suggested Priority" section in the description). Record the returned key; never re-run `create` once a key has been returned.
 
