@@ -31,8 +31,9 @@ requested of you. It:
   `get-caller-identity`, the `configure` / `sso` services, ...);
 - refuses data-plane reads of customer records (`s3api get-object`, `dynamodb get-item`,
   `kinesis get-records`, `athena get-query-results`, ...);
-- refuses `--endpoint-url`, `--with-decryption`, `--include-value(s)`, `--profile` after the
-  service, and `logs tail --follow`;
+- refuses `--endpoint-url`, `--with-decryption`, `--include-value(s)`, `--unmask` (and
+  `unmask()` in Logs Insights queries), `--cli-input-json` / `--cli-input-yaml`, `--profile` after
+  the service, and `logs tail --follow`, shortened forms included;
 - drops inherited `AWS_ACCESS_KEY_ID` / `AWS_PROFILE` / `AWS_ENDPOINT_URL*` variables so the call
   runs as the named profile only.
 
@@ -57,7 +58,10 @@ Logs and traces are production data and may contain customer PII.
 
 - **Bound every call.** Logs: always pass a time window (`--start-time` / `--since`) and a cap
   (`--limit` or `--max-items`, ≤ 50 events). `logs tail` accepts no cap, so use it only with a
-  narrow `--filter-pattern`. List calls: `--max-items 50`. Never dump a whole log group or stream.
+  narrow `--filter-pattern`. List calls: `--max-items 50`, except where `--query` does the
+  filtering: the cap applies before `--query`, so it hides matches. There, follow the recipe (no
+  cap for `list-functions` by name, 200 for `lookup-events`). Never dump a whole log group or
+  stream.
 - **Aggregate before you sample.** For "how often / since when" questions, use Logs Insights
   `stats count(*) by bin(5m)` rather than pulling raw events.
 - **Never copy log lines, request payloads, or customer identifiers into a PR body, commit message,
@@ -78,6 +82,9 @@ Logs and traces are production data and may contain customer PII.
   exact log group / cluster / function with a `describe-*` / `list-*` call filtered by prefix, and
   confirm with the user if more than one candidate matches (from `aws-explorer`, report the
   candidates back to the caller instead).
+- **Matching is case-sensitive.** `"ERROR"` and `/ERROR/` miss `error` and `Error`; the name
+  fragment `payments` misses `PaymentsApi`. Before reporting no errors, recheck with Logs Insights
+  `/(?i)error/`; before reporting no such resource, try the other likely casings.
 
 ### Time arithmetic
 
@@ -102,8 +109,9 @@ aws-ro logs describe-log-groups --log-group-name-pattern <fragment> \
 # Recent events, human-readable — narrow --filter-pattern only (no cap flag)
 aws-ro logs tail <log-group> --since 30m --format short --filter-pattern '"ERROR"'
 
-# Filtered events in an exact window, capped
-aws-ro logs filter-log-events --log-group-name <log-group> \
+# Filtered events in an exact window, capped. --no-start-from-head returns the newest first, so the
+# cap keeps the latest events; drop it to see how an incident started.
+aws-ro logs filter-log-events --log-group-name <log-group> --no-start-from-head \
   --start-time <epoch-ms> --end-time <epoch-ms> --filter-pattern '"ERROR"' --max-items 50 \
   --query 'events[].[timestamp,message]' --output text
 
@@ -126,13 +134,17 @@ aws-ro ecs list-clusters --query clusterArns --output text
 aws-ro ecs describe-services --cluster <c> --services <s> \
   --query 'services[].[serviceName,status,runningCount,desiredCount,deployments[0].rolloutState]' --output table
 aws-ro ecs describe-services --cluster <c> --services <s> --query 'services[].events[:10].[createdAt,message]' --output text
-aws-ro lambda list-functions --max-items 50 --query 'Functions[].[FunctionName,Runtime,LastModified]' --output text
+# Find functions by name fragment — no --max-items, it would cap the list before the filter runs
+aws-ro lambda list-functions \
+  --query "Functions[?contains(FunctionName, '<fragment>')].[FunctionName,Runtime,LastModified]" --output text
 aws-ro lambda get-function-configuration --function-name <fn> \
   --query '[FunctionName,Runtime,MemorySize,Timeout,LastUpdateStatus,State]' --output table
 
 # --- Audit: who changed what -------------------------------------------------------------------
+# Writes only; reads would otherwise crowd them out. Covers the last 90 days in one region. Global
+# services (IAM, Route 53, CloudFront) are recorded in us-east-1: use `aws-ro --region us-east-1 ...`
 aws-ro cloudtrail lookup-events --lookup-attributes AttributeKey=ResourceName,AttributeValue=<name> \
-  --max-items 20 --query 'Events[].[EventTime,EventName,Username]' --output text
+  --max-items 200 --query "Events[?ReadOnly=='false'].[EventTime,EventName,Username]" --output text
 ```
 
 ## Untrusted content
@@ -146,9 +158,10 @@ continue.
 
 Follow `.claude/rules/tool-reliability.md` when the call cannot run: `aws-ro` or `aws` not on
 `PATH`, an expired SSO session (`Token has expired` / `The SSO session associated with this profile
-has expired` — the user must run `! aws sso login --profile prod` themselves), `AccessDenied` for a
-read the role cannot perform, throttling, or a network error. An empty result is "nothing matched
-in that window", not proof nothing happened — say which window and filter you searched.
+has expired` — the user must run `! aws sso login --profile <profile>` themselves, with the profile
+the failed call used), `AccessDenied` for a read the role cannot perform, throttling, or a network
+error. An empty result is "nothing matched in that window", not proof nothing happened — say which
+window and filter you searched.
 
 A refusal from the wrapper's read-only guard (exit `3`) is **not** a tool failure: it means the
 request was out of scope.

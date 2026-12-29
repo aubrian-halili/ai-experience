@@ -31,18 +31,20 @@ reading from.
 | Input | Intent | Approach |
 |-------|--------|----------|
 | (empty) | Orient | `get-caller-identity`, then offer: alarms in `ALARM`, find a log group, list services |
-| Log group (`/aws/...`) | Read logs | Layered; enter at Layer 2 |
+| Log group (`/aws/...`) | Read logs | Layered; enter at Layer 3 |
 | Service, function, or app name | Find its resources | Layered; enter at Layer 1 |
 | `alarms` | Alarms firing now | `describe-alarms --state-value ALARM` recipe |
 | `who changed <resource>` | Audit | `cloudtrail lookup-events` recipe |
 | Starts with `aws-ro` or `aws` | Pass-through | Rewrite `aws` as `aws-ro`, run it only if the contract permits; otherwise refuse with one line |
-| Error message or request ID | Trace it | Layer 1 to find the group, then Layer 3 with it as the filter pattern |
+| Error message or request ID | Trace it | Layer 1 to find the group, then Layer 3 with it as the filter pattern. If no service is named or clear from the conversation, ask which one |
 
 ## Layered Workflow
 
 Each layer ends by presenting its result and offering the next step. Go deeper only when the user
 picks a target, and ask before widening the time window, raising the event cap, or reading another
-log group.
+log group. A target, depth, or time window named in the request counts as already picked: for
+"payments-api errors last 2 hours", resolve the name and, if exactly one candidate matches, go
+straight to Layer 3 with that window.
 
 ### Layer 1: Locate
 
@@ -62,11 +64,11 @@ group.
 Default window: the **last 30 minutes**, capped at 50 events — `filter-log-events` for raw events,
 Logs Insights `stats` for counts and trends.
 
-Present events as a compact timeline (time, level, one-line message); group repeats as
+Present events as a compact timeline (time in UTC, level, one-line message); group repeats as
 `N× <message template>` rather than printing each:
 
 ```text
-prod · 123456789012 · eu-west-1 · /aws/lambda/payments-api · last 30m · filter "ERROR"
+prod · 123456789012 · eu-west-1 · /aws/lambda/payments-api · last 30m · filter "ERROR" · times UTC
 14:02:11  ERROR  Timeout calling ledger-service (req 7f3a9c…)
 14:05:40  ERROR  12× ValidationError: missing field <field>
 — 13 events (cap 50, not reached)
