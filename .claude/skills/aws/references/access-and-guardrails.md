@@ -84,7 +84,9 @@ Logs and traces are production data and may contain customer PII.
   candidates back to the caller instead).
 - **Matching is case-sensitive.** `"ERROR"` and `/ERROR/` miss `error` and `Error`; the name
   fragment `payments` misses `PaymentsApi`. Before reporting no errors, recheck with Logs Insights
-  `/(?i)error/`; before reporting no such resource, try the other likely casings.
+  `/(?i)error/`; before reporting no such resource, try the other likely casings. A
+  case-insensitive hit may be only a field name (`"error":"-"`, `"errors":[]`), so check what
+  matched before reporting it as an error.
 
 ### Time arithmetic
 
@@ -134,7 +136,9 @@ aws-ro ecs list-clusters --query clusterArns --output text
 aws-ro ecs describe-services --cluster <c> --services <s> \
   --query 'services[].[serviceName,status,runningCount,desiredCount,deployments[0].rolloutState]' --output table
 aws-ro ecs describe-services --cluster <c> --services <s> --query 'services[].events[:10].[createdAt,message]' --output text
-# Find functions by name fragment — no --max-items, it would cap the list before the filter runs
+# Find functions by name fragment. Slow (about a minute with thousands of functions), so search log
+# groups by name first and use this only if that finds nothing. No --max-items: it would cap the
+# list before the filter runs.
 aws-ro lambda list-functions \
   --query "Functions[?contains(FunctionName, '<fragment>')].[FunctionName,Runtime,LastModified]" --output text
 aws-ro lambda get-function-configuration --function-name <fn> \
