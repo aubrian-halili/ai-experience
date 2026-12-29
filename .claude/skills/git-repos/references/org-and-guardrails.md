@@ -83,8 +83,8 @@ name the terms and scope you searched.
 
 ```bash
 # Candidate repos (does not spend the code-search rate limit)
-gh search repos --owner ${GITHUB_ORG} "<term>" --limit 20 --json fullName,description,pushedAt,isArchived \
-  --jq '.[] | select(.isArchived | not) | "\(.fullName)\t\(.pushedAt[:10])\t\(.description // "")"'
+gh search repos --owner ${GITHUB_ORG} "<term>" --archived=false --limit 20 --json fullName,description,pushedAt \
+  --jq '.[] | "\(.fullName)\t\(.pushedAt[:10])\t\(.description // "")"'
 gh repo list ${GITHUB_ORG} --source --no-archived --limit 30 [--topic <t>] [--language <l>] \
   --json name,description,pushedAt --jq '.[] | "\(.name)\t\(.pushedAt[:10])\t\(.description // "")"'
 
@@ -104,16 +104,17 @@ gh repo view ${GITHUB_ORG}/<repo> --json name,description,primaryLanguage,reposi
 gh api "repos/${GITHUB_ORG}/<repo>/git/trees/HEAD?recursive=1" \
   --jq 'if .truncated then "TRUNCATED" else (.tree[] | select(.type == "blob") | select(.path | startswith("<dir>/")) | .path) end'
 
+# Keep the single quotes around <path> below: zsh rejects unquoted [ ] and ( ), as in app/[slug]/page.tsx.
 # Line count, then a numbered line range (lines A+1..B) — no full-file load.
 # Above 1 MB the API returns empty content (encoding "none"), so the count prints TOO_LARGE instead.
-gh api repos/${GITHUB_ORG}/<repo>/contents/<path> \
+gh api repos/${GITHUB_ORG}/<repo>/contents/'<path>' \
   --jq 'if .encoding == "none" then "TOO_LARGE \(.size)" else (.content | @base64d | split("\n") | length) end'
-gh api repos/${GITHUB_ORG}/<repo>/contents/<path> \
+gh api repos/${GITHUB_ORG}/<repo>/contents/'<path>' \
   --jq '.content | @base64d | split("\n") | to_entries[A:B][] | "\(.key + 1)\t\(.value)"'
 
 # Whole file as plain text (works above 1 MB; the line-range form does not)
-gh api repos/${GITHUB_ORG}/<repo>/contents/<path> -H "Accept: application/vnd.github.raw"
+gh api repos/${GITHUB_ORG}/<repo>/contents/'<path>' -H "Accept: application/vnd.github.raw"
 ```
 
 Drop the `startswith` filter for a whole-repo tree. If the tree reports `TRUNCATED`, list one
-directory at a time with `gh api repos/${GITHUB_ORG}/<repo>/contents/<dir>` instead.
+directory at a time with `gh api repos/${GITHUB_ORG}/<repo>/contents/'<dir>'` instead.

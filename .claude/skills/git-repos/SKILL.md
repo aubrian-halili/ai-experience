@@ -32,6 +32,10 @@ resolution, the command allowlist, untrusted content, tool failure, code-search 
 | `<term> in <repo>` | Search code in repo | Layered; enter at Layer 3 |
 | `<repo>/<file-path>` | Read file contents | Layered; enter at Layer 4 |
 
+A single bare word can be either a repo name or a search term. Unless it is clearly a code
+identifier (e.g., `camelCase` or `UPPER_SNAKE`), try the repo-overview recipe first. If the repo
+does not resolve, that is not a tool failure: say so and search for the word instead.
+
 ## Process
 
 ### Direct Operations
@@ -58,7 +62,7 @@ Run the repo-overview recipe and summarize the repo's purpose. Fetch the README 
 
 #### Layer 2: Navigate
 
-- One directory: `gh api repos/${GITHUB_ORG}/<repo>/contents/<path> --jq '.[] | "\(.type)\t\(.path)"'`
+- One directory: `gh api repos/${GITHUB_ORG}/<repo>/contents/'<path>' --jq '.[] | "\(.type)\t\(.path)"'`
 - `tree <repo>` or `<repo>/<dir>/`: the tree recipe, with the `startswith` filter set to the
   directory the user named.
 
