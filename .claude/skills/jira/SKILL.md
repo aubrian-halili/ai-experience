@@ -8,7 +8,7 @@ description: >-
   possible duplicate is found or a tool fails.
   Not for: mentioning a Jira ticket ID as context for other work (use /plan or /feature); not for: transitioning or editing existing tickets.
 argument-hint: "[PROJECT]"
-allowed-tools: Read, Write(.planning/STATE.md), Write(.planning/tickets/*.md), Write(.planning/tickets/*.json), Edit(.planning/STATE.md), Agent, Bash(acli jira workitem search *), Bash(acli jira workitem view *), Bash(acli jira workitem create *), Bash(acli jira workitem edit *), Bash(acli jira workitem link *), Bash(acli --version), Bash(python3 ~/.claude/skills/jira/scripts/build-workitem.py *)
+allowed-tools: Read, Write(.planning/STATE.md), Write(.planning/tickets/*.md), Edit(.planning/STATE.md), Agent, Bash(twg jira workitem create *), Bash(twg jira workitem link workitem *), Bash(twg jira workitem link-types query *), Bash(twg --version)
 ---
 
 ## Input Handling
@@ -21,7 +21,7 @@ Default project: `UN`. Override via `$ARGUMENTS` (e.g., `/jira PROJ`).
    - If the file does not exist or contains no `#### Phase` headings → **stop** and redirect:
      > "No approved plan found. Run `/plan` first to create an implementation plan, then come back to `/jira` to file it as a ticket."
    - If `### Tickets` already lists a ticket ID, the plan was filed before. Show it and stop.
-2. **Check acli availability**: run `acli --version`. If it fails, apply `.claude/rules/tool-reliability.md` — the proceed option here is **manual mode**: do §1, write the §2 description file and output it with the §1 draft for manual entry. Skip the duplicate check, payload build, creation, and §3. In §4, ask the user for the ID they created; if they don't have it yet, leave `### Tickets` unchanged rather than writing a placeholder ID.
+2. **Check twg availability**: run `twg --version`. If it fails, apply `.claude/rules/tool-reliability.md` — the proceed option here is **manual mode**: do §1, write the §2 description file and output it with the §1 draft for manual entry. Skip the duplicate check, creation, and §3. In §4, ask the user for the ID they created; if they don't have it yet, leave `### Tickets` unchanged rather than writing a placeholder ID.
 
 ---
 
@@ -29,7 +29,7 @@ Default project: `UN`. Override via `$ARGUMENTS` (e.g., `/jira PROJ`).
 
 Do not ask for approval at any step: draft, check, create and record the ticket in one pass, then report the result. The run pauses only for:
 - **A possible duplicate** (§2.1).
-- **A tool failure**, per `.claude/rules/tool-reliability.md` — except where a step defines its own recovery, which runs without pausing and is reported at the end: description line rejected by the converter → fix it and rebuild (§2.3), create rejected on `--parent` → retry without it (§2.3), link failure → keep the ticket (§3).
+- **A tool failure**, per `.claude/rules/tool-reliability.md` — except where a step defines its own recovery, which runs without pausing and is reported at the end: create rejected on `--parent` → retry without it (§2.3), link failure → keep the ticket (§3).
 
 The only other question is manual mode's request for the created ticket ID (§4).
 
@@ -68,38 +68,30 @@ Show the draft (Summary, Type, acceptance-criteria count), then continue to §2.
    ```
    Default to `Medium`; go higher only when the plan's goal or blockers state urgency, and cite that as the justification.
 
-   **Stay inside the supported constructs** — headings, `- ` bullets, paragraphs, `` `inline code` ``, and `[label](url)` links. No `**bold**`, `*italic*`, `~~strike~~`, `__underline__`, or raw HTML; wrap file paths, commands, and globs in backticks so `*` characters inside them are treated as literal.
+   Wrap file paths, commands, and globs in backticks so `*` characters inside them are treated as literal.
 
-3. **Build the work item payload** as ADF (acli stores plain text verbatim, so raw markdown would render as literal `##` and `-`):
+3. **Create the ticket**:
    ```bash
-   python3 ~/.claude/skills/jira/scripts/build-workitem.py .planning/tickets/ticket.md \
-     --project <KEY> --type <TYPE> --summary "<SUMMARY>" \
-     [--label <l>] [--parent <ID>] \
-     > .planning/tickets/ticket.json
+   twg jira workitem create --space <KEY> --type <TYPE> --summary "<SUMMARY>" \
+     --description-file .planning/tickets/ticket.md --description-format markdown \
+     [--labels <l>] [--parent <EPIC_ID>] -o json
    ```
+   - **`--description-format markdown`** is required: twg defaults to HTML, which would garble the file.
    - **`--summary`**: plain text with no backticks, `$`, or double quotes — the shell would expand them and silently drop words from the title.
-   - **`--parent`**: pass only when the plan's `**Source**:` line names an epic ID; otherwise omit it. **`--label`**: only when the user supplies one. Never take either from duplicate-search results.
-   - **`--parent`** maps to acli's `parentIssueId`, which its schema documents as sub-task only. Passing an epic as the parent of a Story or Task is untested — if creation fails on it, retry without `--parent`, then add a `Relates` link to the epic in §3 and tell the user the epic **parent** field still needs setting in Jira (a link is not epic parentage).
+   - **`--parent`**: pass only when the plan's `**Source**:` line names an epic ID; otherwise omit it. **`--labels`**: only when the user supplies one. Never take either from duplicate-search results.
+   - If creation is rejected because of `--parent`, retry without it, then link the epic in §3 and tell the user the epic **parent** field still needs setting in Jira (a link is not epic parentage).
 
-   If stderr names a rejected line (`build-workitem: line N: …`), fix that line's formatting in `ticket.md` without changing its meaning, and rebuild. On any other non-zero exit, apply `.claude/rules/tool-reliability.md` — the proceed option here is creating with a plain-text `--description`, stating that the ticket body will not render.
-
-4. **Create via acli**: run `acli jira workitem create --from-json .planning/tickets/ticket.json` with no other flags — in particular **not `--priority`**, which is not a valid flag (priority stays as the "Suggested Priority" section in the description). Record the returned key; never re-run `create` once a key has been returned.
+   Record the returned key; never re-run `create` once a key has been returned. If the command fails without a clear rejection (a timeout, for example), the ticket may still exist: have `jira-explorer` search for the summary before retrying.
 
 ### 3. Link to Epic (only for the `--parent` fallback)
 
-Skip unless §2 fell back from `--parent`. Write `.planning/tickets/links.json` (Write tool) as a bare array, then create the link:
-
-```json
-[
-  { "outwardIssue": "UN-1000", "inwardIssue": "UN-1234", "type": "Relates" }
-]
-```
+Skip unless §2 fell back from `--parent`. Otherwise:
 
 ```bash
-acli jira workitem link create --from-json .planning/tickets/links.json --yes
+twg jira workitem link workitem --id <NEW_KEY> --target-id <EPIC_ID> --link-type-id Relates -o json
 ```
 
-- If the type is rejected, list valid ones with `acli jira workitem link type`.
+- If the type is rejected, list valid ones with `twg jira workitem link-types query`.
 - On failure, do not pause: keep the ticket, finish §4, and tell the user to add the link in Jira.
 
 ### 4. Present Manifest

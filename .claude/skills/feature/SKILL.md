@@ -6,7 +6,7 @@ description: >-
   the user wants the planned work built ("implement the plan", "build the feature").
   Requires an approved plan in .planning/STATE.md containing a Jira ticket ID; branches off main automatically if needed.
   Not for: planning (use /plan); not for: creating tickets (use /jira).
-allowed-tools: Read, Grep, Glob, Write, Edit, Agent, Skill, Bash(npm *), Bash(npx *), Bash(node *), Bash(git *), Bash(make *), Bash(acli *)
+allowed-tools: Read, Grep, Glob, Write, Edit, Agent, Skill, Bash(npm *), Bash(npx *), Bash(node *), Bash(git *), Bash(make *), Bash(twg jira workitem get *)
 disable-model-invocation: true
 ---
 
@@ -23,9 +23,9 @@ disable-model-invocation: true
 **Gate 3 — Branch:** If on `main` or `master`, run `git pull --ff-only`, then create and switch to the ticket's **Branch Name** from the Tickets table (if that column is missing, derive it per git conventions). Do not ask for approval; report the branch name. If on any other branch whose name lacks the ticket ID, ask whether to continue there or branch from `main`.
 
 **Fetch requirements:**
-- Run `acli jira workitem view <TICKET_ID>` and read scope, requirements, and acceptance criteria.
+- Run `twg jira workitem get <TICKET_ID> --fields summary,description,status,issuetype,parent,issuelinks` and read scope, requirements, and acceptance criteria.
 - Cross-reference them with the plan's Definition of Done and phases. If scope diverges, pause for user resolution.
-- If `acli` fails, the tool-reliability "proceed" option means implementing against the plan's Definition of Done only, and the hand-off must say the ticket's acceptance criteria were not cross-checked.
+- If `twg` fails, the tool-reliability "proceed" option means implementing against the plan's Definition of Done only, and the hand-off must say the ticket's acceptance criteria were not cross-checked.
 
 ### 2. Implement
 
