@@ -24,6 +24,8 @@
 - [ ] Dependency update (non-breaking)
 - [ ] Improving QEMM level(s)
 
+---
+
 - [ ] New third party integration
 - [ ] New feature
 - [ ] Architectural adjustments
@@ -36,6 +38,8 @@
   - [ ] for partly building this feature
   - [ ] for documentation / testing this feature
 
+---
+
 - [ ] No impact on runtime logic or API behavior
 - [ ] Code builds successfully
 - [ ] All tests pass locally
@@ -43,10 +47,12 @@
 - [ ] I have reviewed the scorecard results and acted on them
 - [ ] Linked to relevant internal task/ticket (if applicable)
 
+---
+
 - [ ] Change verified in **test environment**
 - [ ] Tested by the **product manager** as of defined highlevel tests in Discovery document
 - [ ] No breaking change
-- [ ] Breaking change but there is mitigation plan for affected teams/services documented in PR. 
+- [ ] Breaking change but there is mitigation plan for affected teams/services documented in PR.
 - [ ] Unit and/or integration tests updated as needed
 - [ ] Logging and error handling verified
 - [ ] Linked to relevant internal task/ticket
@@ -59,8 +65,12 @@
 ## Checklist for reviewers
 - [ ] Change verified in **test environment**
 
+---
+
 - [ ] I have reviewed the scorecard results and acted or provided feedback on them
 - [ ] This change does not seem to have any potential risks to expose data
+
+---
 
 - [ ] Verified rollback documentation or strategy
 - [ ] Code is meeting Advanced level of Test & Quality + Monitoring & Observability in QEMM
